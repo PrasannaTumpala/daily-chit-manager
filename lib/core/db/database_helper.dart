@@ -1,6 +1,7 @@
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 import 'package:flutter/material.dart';
+import 'database_optimization.dart';
 
 class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
@@ -24,7 +25,16 @@ class DatabaseHelper {
 
     String path = join(databasePath, 'daily_chit_manager.db');
 
-    return await openDatabase(path, version: 1, onCreate: _onCreate);
+    final db = await openDatabase(path, version: 1, onCreate: _onCreate);
+    
+    // Apply performance optimizations
+    await db.enableOptimizations();
+    await db.createPerformanceIndexes();
+    await db.optimizeDatabase();
+    
+    debugPrint('Database initialized with performance optimizations');
+    
+    return db;
   }
 
   Future<void> _onCreate(Database db, int version) async {
