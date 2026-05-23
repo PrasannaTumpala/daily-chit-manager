@@ -3,16 +3,18 @@
 class GoogleSheetsConfig {
   /// Your Google Sheets Spreadsheet ID
   /// Get from: https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit
-  static const String spreadsheetId = 'YOUR_SPREADSHEET_ID_HERE';
+  static const String spreadsheetId = '1A83-ixEoEYj9HWskYaxbi57buRe_WA0IJbQLf3T-VGw';
 
   /// Google Cloud Project Client ID (for Android)
   /// Get from: Google Cloud Console → Credentials
-  static const String androidClientId = 'YOUR_ANDROID_CLIENT_ID.apps.googleusercontent.com';
+  static const String androidClientId =
+      '599761240686-mabh6fr2kn338gt8ih5q9d34fnql200a.apps.googleusercontent.com';
 
   /// Sheet names
   static const String customersSheet = 'Customers';
   static const String loansSheet = 'Loans';
   static const String paymentsSheet = 'Payments';
+  static const String appUpdateSheet = 'AppUpdate';
 
   /// Sync settings
   static const bool autoSyncOnStartup = false;
@@ -28,7 +30,7 @@ class GoogleSheetsConfig {
 }
 
 /// Instructions for setup:
-/// 
+///
 /// 1. Go to https://console.cloud.google.com/
 /// 2. Create a new project: "Daily Chit Manager"
 /// 3. Enable APIs:

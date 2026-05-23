@@ -6,11 +6,11 @@ import '../services/google_sheets_service.dart';
 /// Sync Manager handles bidirectional sync between local database and Google Sheets
 class SyncManager {
   static final SyncManager _instance = SyncManager._internal();
-  
+
   final DatabaseHelper _dbHelper = DatabaseHelper.instance;
   final GoogleSheetsService _sheetsService = GoogleSheetsService();
   final Connectivity _connectivity = Connectivity();
-  
+
   bool _isSyncing = false;
   DateTime? _lastSyncTime;
 
@@ -38,28 +38,46 @@ class SyncManager {
     }
 
     _isSyncing = true;
+    var overallSuccess = true;
     try {
       // Sync customers
       final customers = await _dbHelper.getCustomers();
+      debugPrint('Fetched ${customers.length} customers from local DB');
       if (customers.isNotEmpty) {
-        await _syncCustomersToSheets(customers, spreadsheetId);
+        final ok = await _syncCustomersToSheets(customers, spreadsheetId);
+        if (!ok) overallSuccess = false;
+      } else {
+        debugPrint('No customers to sync');
       }
 
       // Sync loans
       final loans = await _dbHelper.getLoans();
+      debugPrint('Fetched ${loans.length} loans from local DB');
       if (loans.isNotEmpty) {
-        await _syncLoansToSheets(loans, spreadsheetId);
+        final ok = await _syncLoansToSheets(loans, spreadsheetId);
+        if (!ok) overallSuccess = false;
+      } else {
+        debugPrint('No loans to sync');
       }
 
       // Sync payments
       final payments = await _dbHelper.getPayments();
+      debugPrint('Fetched ${payments.length} payments from local DB');
       if (payments.isNotEmpty) {
-        await _syncPaymentsToSheets(payments, spreadsheetId);
+        final ok = await _syncPaymentsToSheets(payments, spreadsheetId);
+        if (!ok) overallSuccess = false;
+      } else {
+        debugPrint('No payments to sync');
       }
 
-      _lastSyncTime = DateTime.now();
-      debugPrint('Sync completed at $_lastSyncTime');
-      return true;
+      if (overallSuccess) {
+        _lastSyncTime = DateTime.now();
+        debugPrint('Sync completed at $_lastSyncTime');
+      } else {
+        debugPrint('Sync completed with errors at ${DateTime.now()}');
+      }
+
+      return overallSuccess;
     } catch (e) {
       debugPrint('Error syncing to sheets: $e');
       return false;
@@ -68,18 +86,38 @@ class SyncManager {
     }
   }
 
+  /// Public wrapper to match requested API name
+  Future<bool> syncAllDataToGoogleSheets(String spreadsheetId) async {
+    return await syncLocalToSheets(spreadsheetId);
+  }
+
   /// Sync customers to Google Sheets
-  Future<void> _syncCustomersToSheets(
+  Future<bool> _syncCustomersToSheets(
     List<Map<String, dynamic>> customers,
     String spreadsheetId,
   ) async {
     try {
       await _sheetsService.initialize(spreadsheetId);
-      await _sheetsService.clearSheet('Customers');
+      debugPrint('Starting upload: Customers (${customers.length} rows)');
+
+      final cleared = await _sheetsService.clearSheet('Customers');
+      if (!cleared) {
+        debugPrint('Failed to clear Customers sheet');
+        return false;
+      }
 
       // Create header row
       final headerRow = [
-        ['ID', 'Name', 'Phone', 'Area', 'Address', 'Aadhaar', 'Risk Level', 'Created At']
+        [
+          'ID',
+          'Name',
+          'Phone',
+          'Area',
+          'Address',
+          'Aadhaar',
+          'Risk Level',
+          'Created At'
+        ]
       ];
 
       // Convert data to sheet format
@@ -96,25 +134,51 @@ class SyncManager {
         ];
       }).toList();
 
-      await _sheetsService.writeToSheet('Customers', [...headerRow, ...dataRows]);
-      debugPrint('Synced ${customers.length} customers to sheets');
+      final success = await _sheetsService
+          .writeToSheet('Customers', [...headerRow, ...dataRows]);
+      if (success) {
+        debugPrint('Uploaded ${customers.length} customers to sheet');
+        return true;
+      } else {
+        debugPrint('Failed to upload customers to sheet');
+        return false;
+      }
     } catch (e) {
       debugPrint('Error syncing customers: $e');
+      return false;
     }
   }
 
   /// Sync loans to Google Sheets
-  Future<void> _syncLoansToSheets(
+  Future<bool> _syncLoansToSheets(
     List<Map<String, dynamic>> loans,
     String spreadsheetId,
   ) async {
     try {
       await _sheetsService.initialize(spreadsheetId);
-      await _sheetsService.clearSheet('Loans');
+      debugPrint('Starting upload: Loans (${loans.length} rows)');
+
+      final cleared = await _sheetsService.clearSheet('Loans');
+      if (!cleared) {
+        debugPrint('Failed to clear Loans sheet');
+        return false;
+      }
 
       final headerRow = [
-        ['ID', 'Customer ID', 'Type', 'Principal', 'Payable', 'Daily', 'Total Days', 
-         'Collected', 'Remaining', 'Status', 'Start Date', 'End Date']
+        [
+          'ID',
+          'Customer ID',
+          'Type',
+          'Principal',
+          'Payable',
+          'Daily',
+          'Total Days',
+          'Collected',
+          'Remaining',
+          'Status',
+          'Start Date',
+          'End Date'
+        ]
       ];
 
       final dataRows = loans.map((loan) {
@@ -134,21 +198,35 @@ class SyncManager {
         ];
       }).toList();
 
-      await _sheetsService.writeToSheet('Loans', [...headerRow, ...dataRows]);
-      debugPrint('Synced ${loans.length} loans to sheets');
+      final success = await _sheetsService
+          .writeToSheet('Loans', [...headerRow, ...dataRows]);
+      if (success) {
+        debugPrint('Uploaded ${loans.length} loans to sheet');
+        return true;
+      } else {
+        debugPrint('Failed to upload loans to sheet');
+        return false;
+      }
     } catch (e) {
       debugPrint('Error syncing loans: $e');
+      return false;
     }
   }
 
   /// Sync payments to Google Sheets
-  Future<void> _syncPaymentsToSheets(
+  Future<bool> _syncPaymentsToSheets(
     List<Map<String, dynamic>> payments,
     String spreadsheetId,
   ) async {
     try {
       await _sheetsService.initialize(spreadsheetId);
-      await _sheetsService.clearSheet('Payments');
+      debugPrint('Starting upload: Payments (${payments.length} rows)');
+
+      final cleared = await _sheetsService.clearSheet('Payments');
+      if (!cleared) {
+        debugPrint('Failed to clear Payments sheet');
+        return false;
+      }
 
       final headerRow = [
         ['ID', 'Loan ID', 'Amount', 'Type', 'Date', 'Remaining', 'Created At']
@@ -166,10 +244,18 @@ class SyncManager {
         ];
       }).toList();
 
-      await _sheetsService.writeToSheet('Payments', [...headerRow, ...dataRows]);
-      debugPrint('Synced ${payments.length} payments to sheets');
+      final success = await _sheetsService
+          .writeToSheet('Payments', [...headerRow, ...dataRows]);
+      if (success) {
+        debugPrint('Uploaded ${payments.length} payments to sheet');
+        return true;
+      } else {
+        debugPrint('Failed to upload payments to sheet');
+        return false;
+      }
     } catch (e) {
       debugPrint('Error syncing payments: $e');
+      return false;
     }
   }
 

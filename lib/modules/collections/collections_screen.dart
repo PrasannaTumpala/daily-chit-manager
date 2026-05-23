@@ -153,10 +153,13 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     });
   }
 
-  Future<void> quickPaidCollect(Map<String, dynamic> loan) async {
+  Future<void> quickPaidCollect(
+    Map<String, dynamic> loan,
+    double amount,
+  ) async {
     final result = await DatabaseHelper.instance.processPayment(
       loanId: loan['id'],
-      amount: (loan['daily_amount'] as num).toDouble(),
+      amount: amount,
       paymentDate: DateTime.now().toString().split(' ')[0],
       paymentType: 'CASH',
     );
@@ -282,8 +285,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 
       final normalizedDay = DateTime(day.year, day.month, day.day);
 
-      final formattedDate =
-          "${normalizedDay.year}-"
+      final formattedDate = "${normalizedDay.year}-"
           "${normalizedDay.month.toString().padLeft(2, '0')}-"
           "${normalizedDay.day.toString().padLeft(2, '0')}";
 
@@ -337,9 +339,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
               fontSize: 20,
             ),
           ),
-
           const SizedBox(height: 4),
-
           Text(
             title,
             style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
@@ -398,9 +398,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   customer['area'] ?? '',
                   style: TextStyle(color: Colors.grey.shade600),
@@ -456,8 +454,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     final remainingDays = expectedEndDate.difference(DateTime.now()).inDays;
 
     final isHalfLoan = loan['loan_type'].toString().toUpperCase().contains(
-      "HALF",
-    );
+          "HALF",
+        );
 
     final overdueLimit = isHalfLoan ? 100 : 120;
 
@@ -485,18 +483,14 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-
                   const SizedBox(height: 4),
-
                   Text(
                     "Total Amount",
                     style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
                   ),
                 ],
               ),
-
               const SizedBox(width: 12),
-
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 12,
@@ -514,9 +508,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                   ),
                 ),
               ),
-
               const Spacer(),
-
               Text(
                 "₹${remaining.toStringAsFixed(0)}",
                 style: const TextStyle(
@@ -527,9 +519,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 18),
-
           LinearProgressIndicator(
             value: progress,
             minHeight: 10,
@@ -537,17 +527,13 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
             backgroundColor: Colors.grey.shade300,
             color: Colors.green,
           ),
-
           const SizedBox(height: 18),
-
           Container(
             padding: const EdgeInsets.all(16),
-
             decoration: BoxDecoration(
               color: Colors.grey.shade100,
               borderRadius: BorderRadius.circular(18),
             ),
-
             child: Column(
               children: [
                 // ROW 1
@@ -559,14 +545,12 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         "${startDate.day}/${startDate.month}/${startDate.year}",
                       ),
                     ),
-
                     Expanded(
                       child: buildLoanInfo(
                         "Expected End",
                         "${expectedEndDate.day}/${expectedEndDate.month}/${expectedEndDate.year}",
                       ),
                     ),
-
                     Expanded(
                       child: buildLoanInfo(
                         "Total Days",
@@ -582,7 +566,6 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                 Row(
                   children: [
                     Expanded(child: buildLoanInfo("Days Paid", "--")),
-
                     Expanded(
                       child: Column(
                         children: [
@@ -590,17 +573,13 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                             remainingDays >= 0
                                 ? "$remainingDays"
                                 : "${remainingDays.abs()}+",
-
                             style: TextStyle(
                               fontWeight: FontWeight.bold,
                               fontSize: 16,
-
                               color: isOverdue ? Colors.red : Colors.green,
                             ),
                           ),
-
                           const SizedBox(height: 4),
-
                           Text(
                             "Pending Days",
                             style: TextStyle(
@@ -611,14 +590,12 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         ],
                       ),
                     ),
-
                     Expanded(
                       child: buildLoanInfo(
                         "Daily",
                         "₹${(loan['daily_amount'] as num).toInt()}",
                       ),
                     ),
-
                     Expanded(
                       child: buildLoanInfo(
                         "Collected",
@@ -630,25 +607,20 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
               ],
             ),
           ),
-
           if (!paid && remaining > 0)
             Column(
               children: [
                 Container(
                   width: double.infinity,
-
                   padding: const EdgeInsets.symmetric(
                     horizontal: 14,
                     vertical: 10,
                   ),
-
                   margin: const EdgeInsets.only(bottom: 12),
-
                   decoration: BoxDecoration(
                     color: Colors.blue.shade50,
                     borderRadius: BorderRadius.circular(14),
                   ),
-
                   child: Row(
                     children: [
                       Icon(
@@ -656,15 +628,12 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         size: 16,
                         color: Colors.blue.shade700,
                       ),
-
                       const SizedBox(width: 8),
-
                       Text(
                         "Today's Collection - "
                         "${DateTime.now().day}/"
                         "${DateTime.now().month}/"
                         "${DateTime.now().year}",
-
                         style: TextStyle(
                           color: Colors.blue.shade700,
                           fontWeight: FontWeight.bold,
@@ -673,7 +642,6 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                     ],
                   ),
                 ),
-
                 Row(
                   children: [
                     // Amount Text Field
@@ -688,19 +656,16 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         child: TextField(
                           controller: amountController,
                           keyboardType: TextInputType.number,
-
                           onTap: () {
                             if (amountController.text ==
                                 "${(loan['daily_amount'] as num).toInt()}") {
                               amountController.clear();
                             }
                           },
-
                           style: const TextStyle(
                             fontSize: 18,
                             fontWeight: FontWeight.bold,
                           ),
-
                           decoration: const InputDecoration(
                             border: InputBorder.none,
                             contentPadding: EdgeInsets.symmetric(
@@ -721,16 +686,27 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         height: 58,
                         child: ElevatedButton(
                           onPressed: () async {
-                            await quickPaidCollect(loan);
-                          },
+                            final amount =
+                                double.tryParse(amountController.text) ?? 0;
 
+                            if (amount <= 0) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(
+                                  content: Text("Enter valid amount"),
+                                  backgroundColor: Colors.red,
+                                ),
+                              );
+                              return;
+                            }
+
+                            await quickPaidCollect(loan, amount);
+                          },
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.green,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-
                           child: const Text(
                             "PAY",
                             style: TextStyle(
@@ -750,14 +726,12 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         height: 58,
                         child: ElevatedButton(
                           onPressed: () => markNotPaid(loan),
-
                           style: ElevatedButton.styleFrom(
                             backgroundColor: Colors.red,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(16),
                             ),
                           ),
-
                           child: const Text(
                             "NOT PAID",
                             style: TextStyle(
@@ -773,7 +747,6 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                 ),
               ],
             ),
-
           if (paid)
             Container(
               width: double.infinity,
@@ -802,7 +775,6 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   Widget buildLast7DaysPerformanceCard(Map<String, dynamic> loan) {
     return FutureBuilder<List<Map<String, dynamic>>>(
       future: getPerformanceData(loan),
-
       builder: (context, snapshot) {
         // Loading
         if (snapshot.connectionState == ConnectionState.waiting) {
@@ -839,10 +811,8 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
             color: Colors.white,
             borderRadius: BorderRadius.circular(24),
           ),
-
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-
             children: [
               Row(
                 children: [
@@ -855,22 +825,17 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                       ),
                     ),
                   ),
-
                   InkWell(
                     onTap: () {
                       showLoanAllocationDialog(loan);
                     },
-
                     borderRadius: BorderRadius.circular(12),
-
                     child: Container(
                       padding: const EdgeInsets.all(8),
-
                       decoration: BoxDecoration(
                         color: Colors.green.shade100,
                         borderRadius: BorderRadius.circular(12),
                       ),
-
                       child: Icon(
                         Icons.calendar_month,
                         color: Colors.green.shade700,
@@ -879,9 +844,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                   ),
                 ],
               ),
-
               const SizedBox(height: 16),
-
               Row(
                 children: data.map((item) {
                   final date = item['date'] as DateTime;
@@ -916,23 +879,17 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                             color: Colors.grey.shade600,
                           ),
                         ),
-
                         const SizedBox(height: 8),
-
                         Container(
                           width: 42,
                           height: 42,
-
                           decoration: BoxDecoration(
                             color: color,
-
                             borderRadius: BorderRadius.circular(12),
                           ),
-
                           child: Center(
                             child: Text(
                               value,
-
                               style: const TextStyle(
                                 fontSize: 9,
                                 fontWeight: FontWeight.bold,
@@ -981,20 +938,15 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 
     showDialog(
       context: context,
-
       builder: (context) {
         return Dialog(
           insetPadding: const EdgeInsets.all(16),
-
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-
           child: Container(
             padding: const EdgeInsets.all(20),
-
             height: MediaQuery.of(context).size.height * 0.75,
-
             child: Column(
               children: [
                 Row(
@@ -1008,7 +960,6 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                         ),
                       ),
                     ),
-
                     IconButton(
                       onPressed: () {
                         Navigator.pop(context);
@@ -1017,18 +968,14 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                     ),
                   ],
                 ),
-
                 const SizedBox(height: 16),
-
                 Expanded(
                   child: ListView.builder(
                     itemCount: totalDays,
-
                     itemBuilder: (context, index) {
                       final date = startDate.add(Duration(days: index));
 
-                      final formattedDate =
-                          "${date.year}-"
+                      final formattedDate = "${date.year}-"
                           "${date.month.toString().padLeft(2, '0')}-"
                           "${date.day.toString().padLeft(2, '0')}";
 
@@ -1062,14 +1009,11 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 
                       return Container(
                         margin: const EdgeInsets.only(bottom: 10),
-
                         padding: const EdgeInsets.all(14),
-
                         decoration: BoxDecoration(
                           color: bgColor,
                           borderRadius: BorderRadius.circular(16),
                         ),
-
                         child: Row(
                           children: [
                             CircleAvatar(
@@ -1082,13 +1026,10 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                                 ),
                               ),
                             ),
-
                             const SizedBox(width: 14),
-
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
-
                                 children: [
                                   Text(
                                     "${date.day}/${date.month}/${date.year}",
@@ -1096,27 +1037,22 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                                       fontWeight: FontWeight.bold,
                                     ),
                                   ),
-
                                   const SizedBox(height: 4),
-
                                   Text(
                                     "Allocated: ₹${allocated.toStringAsFixed(0)} / ₹${daily.toStringAsFixed(0)}",
                                   ),
                                 ],
                               ),
                             ),
-
                             Container(
                               padding: const EdgeInsets.symmetric(
                                 horizontal: 12,
                                 vertical: 6,
                               ),
-
                               decoration: BoxDecoration(
                                 color: textColor,
                                 borderRadius: BorderRadius.circular(12),
                               ),
-
                               child: Text(
                                 status,
                                 style: const TextStyle(
@@ -1147,9 +1083,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
           value,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
-
         const SizedBox(height: 4),
-
         Text(
           title,
           style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
@@ -1186,9 +1120,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
               label: const Text("Previous"),
             ),
           ),
-
           const SizedBox(width: 14),
-
           Expanded(
             child: ElevatedButton.icon(
               onPressed: currentIndex >= customers.length - 1
@@ -1228,22 +1160,18 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                     padding: const EdgeInsets.only(top: 4),
                     child: Container(
                       padding: const EdgeInsets.all(18),
-
                       decoration: BoxDecoration(
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
                       ),
-
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
-
                         children: [
                           Row(
                             children: [
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
-
                                   children: [
                                     Text(
                                       "$totalActiveLoans",
@@ -1252,9 +1180,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-
                                     const SizedBox(height: 4),
-
                                     Text(
                                       "Total Active Chits",
                                       style: TextStyle(
@@ -1264,11 +1190,9 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                                   ],
                                 ),
                               ),
-
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.end,
-
                                   children: [
                                     Text(
                                       "$completedLoans / $totalActiveLoans",
@@ -1278,9 +1202,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                                         fontWeight: FontWeight.bold,
                                       ),
                                     ),
-
                                     const SizedBox(height: 4),
-
                                     Text(
                                       "Collected Today",
                                       style: TextStyle(
@@ -1292,52 +1214,40 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 18),
-
                           LinearProgressIndicator(
                             value: totalActiveLoans == 0
                                 ? 0
                                 : completedLoans / totalActiveLoans,
-
                             minHeight: 12,
-
                             borderRadius: BorderRadius.circular(20),
-
                             backgroundColor: Colors.grey.shade300,
-
                             color: Colors.green,
                           ),
                         ],
                       ),
                     ),
                   ),
-
                   const SizedBox(height: 16),
-
                   Row(
                     children: [
                       Expanded(
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
-
                           decoration: BoxDecoration(
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(16),
                           ),
-
                           child: DropdownButtonHideUnderline(
                             child: DropdownButton<String>(
                               value: selectedArea,
                               isExpanded: true,
-
                               items: areas.map((area) {
                                 return DropdownMenuItem(
                                   value: area,
                                   child: Text(area),
                                 );
                               }).toList(),
-
                               onChanged: (value) async {
                                 selectedArea = value!;
 
@@ -1349,21 +1259,14 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                           ),
                         ),
                       ),
-
                       const SizedBox(width: 12),
                     ],
                   ),
-
                   const SizedBox(height: 18),
-
                   buildCustomerCard(),
-
                   ...activeLoans.map(buildLoanCard),
-
                   const SizedBox(height: 10),
-
                   buildNavigationBar(),
-
                   const SizedBox(height: 80),
                 ],
               ),

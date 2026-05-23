@@ -43,23 +43,14 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
     final customerData = {
       "name": nameController.text.trim(),
-
       "phone": mobileController.text.trim(),
-
       "area": areaController.text.trim(),
-
       "address": addressController.text.trim(),
-
       "aadhaar_number": "",
-
       "risk_level": "NORMAL",
-
       "is_synced": 0,
-
       "collection_order": int.parse(routeController.text.trim()),
-
       "created_at": now,
-
       "updated_at": now,
     };
 
@@ -83,22 +74,17 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   InputDecoration inputDecoration(String label) {
     return InputDecoration(
       labelText: label,
-
       filled: true,
       fillColor: Colors.white,
-
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide.none,
       ),
-
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: BorderSide(color: Colors.grey.shade300),
       ),
-
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(color: Colors.green, width: 1.5),
@@ -112,36 +98,29 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FA),
-
       appBar: AppBar(
         title: const Text("Add Member"),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-
       body: SafeArea(
         child: SingleChildScrollView(
           padding: EdgeInsets.symmetric(
             horizontal: screenWidth * 0.05,
             vertical: 20,
           ),
-
           child: Form(
             key: _formKey,
-
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-
               children: [
                 // ROUTE NUMBER
                 TextFormField(
                   controller: routeController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-
                   decoration: inputDecoration("Route Number"),
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return "Route number is required";
@@ -157,9 +136,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 TextFormField(
                   controller: nameController,
                   textInputAction: TextInputAction.next,
-
                   decoration: inputDecoration("Member Name"),
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return "Member name is required";
@@ -180,15 +157,17 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: mobileController,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
-
                   decoration: inputDecoration("Mobile Number"),
-
                   validator: (value) {
+                    // Allow empty/null values
                     if (value == null || value.trim().isEmpty) {
-                      return "Mobile number is required";
+                      return null;
                     }
 
-                    if (value.trim().length != 10) {
+                    final mobile = value.trim();
+
+                    // Validate only if value is entered
+                    if (!RegExp(r'^[0-9]{10}$').hasMatch(mobile)) {
                       return "Enter valid 10 digit mobile number";
                     }
 
@@ -201,20 +180,15 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 // AREA
                 // AREA
                 DropdownButtonFormField<String>(
-                  value: areaController.text.isEmpty
-                      ? null
-                      : areaController.text,
-
+                  value:
+                      areaController.text.isEmpty ? null : areaController.text,
                   decoration: inputDecoration("Area"),
-
-                  items: ["Kotturu", "Eluru"].map((area) {
+                  items: ["Sai Nagar", "Kotturu", "Eluru"].map((area) {
                     return DropdownMenuItem(value: area, child: Text(area));
                   }).toList(),
-
                   onChanged: (value) {
                     areaController.text = value ?? "";
                   },
-
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return "Area is required";
@@ -232,7 +206,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: addressController,
                   maxLines: 3,
                   textInputAction: TextInputAction.next,
-
                   decoration: inputDecoration("Address"),
                 ),
 
@@ -243,7 +216,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: notesController,
                   maxLines: 3,
                   textInputAction: TextInputAction.done,
-
                   decoration: inputDecoration("Notes (Optional)"),
                 ),
 
@@ -252,21 +224,16 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 SizedBox(
                   width: double.infinity,
                   height: 55,
-
                   child: ElevatedButton(
                     onPressed: saveCustomer,
-
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.green,
                       foregroundColor: Colors.white,
-
                       elevation: 0,
-
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-
                     child: const Text(
                       "Save Member",
                       style: TextStyle(
