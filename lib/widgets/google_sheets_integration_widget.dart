@@ -15,7 +15,8 @@ class GoogleSheetsIntegration extends StatefulWidget {
   });
 
   @override
-  State<GoogleSheetsIntegration> createState() => _GoogleSheetsIntegrationState();
+  State<GoogleSheetsIntegration> createState() =>
+      _GoogleSheetsIntegrationState();
 }
 
 class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
@@ -102,7 +103,55 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(success ? 'Sync completed successfully' : 'Sync failed'),
+          content:
+              Text(success ? 'Sync completed successfully' : 'Sync failed'),
+          backgroundColor: success ? Colors.green : Colors.red,
+        ),
+      );
+    }
+
+    widget.onSyncComplete?.call();
+  }
+
+  Future<void> _handleSyncFromSheets() async {
+    if (!_isSignedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in first')),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSyncing = true;
+      _statusMessage = 'Pulling from Sheets...';
+    });
+
+    final hasInternet = await _syncManager.hasInternetConnection();
+
+    if (!hasInternet) {
+      setState(() {
+        _isSyncing = false;
+        _statusMessage = 'No internet connection';
+      });
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('No internet connection')),
+        );
+      }
+      return;
+    }
+
+    final success = await _syncManager.syncSheetsToLocal(widget.spreadsheetId);
+
+    setState(() {
+      _isSyncing = false;
+      _statusMessage = success ? 'Pull from Sheets completed' : 'Pull failed';
+    });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(success ? 'Data pulled successfully' : 'Pull failed'),
           backgroundColor: success ? Colors.green : Colors.red,
         ),
       );
@@ -204,9 +253,36 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
                               ),
                             )
                           : const Icon(Icons.cloud_upload),
-                      label: Text(_isSyncing ? 'Syncing...' : 'Sync Now'),
+                      label:
+                          Text(_isSyncing ? 'Syncing...' : 'Upload to Sheets'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.green,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton.icon(
+                      onPressed: _isSyncing ? null : _handleSyncFromSheets,
+                      icon: _isSyncing
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  Colors.white,
+                                ),
+                              ),
+                            )
+                          : const Icon(Icons.cloud_download),
+                      label:
+                          Text(_isSyncing ? 'Pulling...' : 'Pull from Sheets'),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.blue,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),

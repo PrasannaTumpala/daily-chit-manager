@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/db/database_helper.dart';
+import '../../core/sync/automatic_sync_service.dart';
+import '../../config/google_sheets_config.dart';
 
 class AddLoanScreen extends StatefulWidget {
   final int? customerId;
@@ -167,8 +169,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
 
     debugPrint("days=${totalDaysController.text}");
 
-    
-
     debugPrint("INSERT COMPLETED");
 
     final principal = double.parse(principalController.text);
@@ -179,37 +179,35 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
 
     final totalDays = int.parse(totalDaysController.text);
 
-    await DatabaseHelper.instance.insertLoan({
+    final loanId = await DatabaseHelper.instance.insertLoan({
       'customer_id': selectedCustomer!['id'],
-
       'loan_type': selectedLoanType,
-
       'principal_amount': principal,
-
       'total_payable_amount': totalPayable,
-
       'daily_amount': dailyAmount,
-
       'total_days': totalDays,
-
       'total_collected_amount': 0,
-
       'remaining_amount': totalPayable,
-
       'status': 'ACTIVE',
-
       'start_date': selectedStartDate.toIso8601String(),
-
       'expected_end_date': expectedEndDate?.toIso8601String() ?? '',
-
       'notes': notesController.text.trim(),
-
       'created_at': DateTime.now().toString(),
-
       'updated_at': DateTime.now().toString(),
     });
 
     if (!mounted) return;
+
+    if (loanId != null) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        AutomaticSyncService()
+            .syncLoanToSheets(
+              loanId,
+              GoogleSheetsConfig.spreadsheetId,
+            )
+            .catchError((e) => debugPrint('Sync error: $e'));
+      });
+    }
 
     ScaffoldMessenger.of(
       context,
@@ -246,15 +244,12 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
         decoration: InputDecoration(
           labelText: label,
           hintText: hint,
-
           filled: true,
           fillColor: Colors.white,
-
           contentPadding: const EdgeInsets.symmetric(
             horizontal: 16,
             vertical: 16,
           ),
-
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(18),
             borderSide: BorderSide.none,
@@ -280,9 +275,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
               "Loan For",
               style: TextStyle(color: Colors.grey.shade700, fontSize: 12),
             ),
-
             const SizedBox(height: 6),
-
             Text(
               widget.customerName ?? '',
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18),
@@ -353,9 +346,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
             ),
           ),
         ),
-
         const SizedBox(width: 12),
-
         Expanded(
           child: GestureDetector(
             onTap: () {
@@ -408,9 +399,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
           child: Row(
             children: [
               const Icon(Icons.calendar_month, color: Colors.green),
-
               const SizedBox(width: 10),
-
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -422,9 +411,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         fontSize: 12,
                       ),
                     ),
-
                     const SizedBox(height: 4),
-
                     Text(
                       value,
                       style: const TextStyle(fontWeight: FontWeight.bold),
@@ -445,14 +432,12 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xfff4f6fa),
-
       appBar: AppBar(
         title: const Text("Add Loan"),
         backgroundColor: Colors.green.shade700,
         foregroundColor: Colors.white,
         elevation: 0,
       ),
-
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
@@ -474,51 +459,38 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           buildSectionTitle("Member"),
-
                           buildCustomerSection(),
-
                           const SizedBox(height: 24),
-
                           buildSectionTitle("Loan Type"),
-
                           buildLoanTypeSelector(),
-
                           const SizedBox(height: 24),
-
                           buildSectionTitle("Loan Information"),
-
                           buildTextField(
                             controller: principalController,
                             label: "Principal Amount",
                             hint: "Enter amount",
                             keyboardType: TextInputType.number,
                           ),
-
                           buildTextField(
                             controller: totalPayableController,
                             label: "Written Amount",
                             hint: "Auto calculated",
                             keyboardType: TextInputType.number,
                           ),
-
                           buildTextField(
                             controller: dailyAmountController,
                             label: "Daily Amount",
                             hint: "Auto calculated",
                             keyboardType: TextInputType.number,
                           ),
-
                           buildTextField(
                             controller: totalDaysController,
                             label: "Total Days",
                             hint: "Auto calculated",
                             keyboardType: TextInputType.number,
                           ),
-
                           const SizedBox(height: 10),
-
                           buildSectionTitle("Loan Duration"),
-
                           Row(
                             children: [
                               buildDateCard(
@@ -526,9 +498,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                                 value: formatDate(selectedStartDate),
                                 onTap: selectStartDate,
                               ),
-
                               const SizedBox(width: 12),
-
                               buildDateCard(
                                 title: "Expected End",
                                 value: expectedEndDate == null
@@ -538,11 +508,8 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                               ),
                             ],
                           ),
-
                           const SizedBox(height: 24),
-
                           buildSectionTitle("Notes"),
-
                           buildTextField(
                             controller: notesController,
                             label: "Notes",
@@ -552,9 +519,7 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                         ],
                       ),
                     ),
-
                     const SizedBox(height: 30),
-
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
@@ -580,7 +545,6 @@ class _AddLoanScreenState extends State<AddLoanScreen> {
                               ),
                       ),
                     ),
-
                     const SizedBox(height: 40),
                   ],
                 ),

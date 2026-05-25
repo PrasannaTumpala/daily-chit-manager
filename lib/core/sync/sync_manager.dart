@@ -275,4 +275,301 @@ class SyncManager {
     }
     return 'Never synced';
   }
+
+  /// Sync all data from Google Sheets to local database
+  Future<bool> syncSheetsToLocal(String spreadsheetId) async {
+    if (_isSyncing) return false;
+    if (!await hasInternetConnection()) {
+      debugPrint('No internet connection');
+      return false;
+    }
+
+    _isSyncing = true;
+    var overallSuccess = true;
+    try {
+      // Initialize sheets service
+      await _sheetsService.initialize(spreadsheetId);
+
+      // Sync customers from sheets
+      final customersData = await _sheetsService.readFromSheet('Customers');
+      debugPrint(
+          'Fetched ${customersData?.length ?? 0} rows from Customers sheet');
+      if (customersData != null && customersData.isNotEmpty) {
+        final ok = await _syncSheetsToCustomers(customersData);
+        if (!ok) overallSuccess = false;
+      } else {
+        debugPrint('No customer data to sync from sheets');
+      }
+
+      // Sync loans from sheets
+      final loansData = await _sheetsService.readFromSheet('Loans');
+      debugPrint('Fetched ${loansData?.length ?? 0} rows from Loans sheet');
+      if (loansData != null && loansData.isNotEmpty) {
+        final ok = await _syncSheetsToLoans(loansData);
+        if (!ok) overallSuccess = false;
+      } else {
+        debugPrint('No loan data to sync from sheets');
+      }
+
+      // Sync payments from sheets
+      final paymentsData = await _sheetsService.readFromSheet('Payments');
+      debugPrint(
+          'Fetched ${paymentsData?.length ?? 0} rows from Payments sheet');
+      if (paymentsData != null && paymentsData.isNotEmpty) {
+        final ok = await _syncSheetsToPayments(paymentsData);
+        if (!ok) overallSuccess = false;
+      } else {
+        debugPrint('No payment data to sync from sheets');
+      }
+
+      if (overallSuccess) {
+        _lastSyncTime = DateTime.now();
+        debugPrint('Sync from sheets completed at $_lastSyncTime');
+      } else {
+        debugPrint(
+            'Sync from sheets completed with errors at ${DateTime.now()}');
+      }
+
+      return overallSuccess;
+    } catch (e) {
+      debugPrint('Error syncing from sheets: $e');
+      return false;
+    } finally {
+      _isSyncing = false;
+    }
+  }
+
+  /// Sync customers from Google Sheets to local database
+  Future<bool> _syncSheetsToCustomers(List<List<Object?>> data) async {
+    try {
+      debugPrint('Starting import: Customers (${data.length} rows)');
+
+      // Fetch existing customer IDs to avoid duplicates
+      final existingCustomers = await _dbHelper.getCustomers();
+      final existingIds = {
+        for (var customer in existingCustomers) customer['id']
+      };
+
+      int imported = 0;
+      int skipped = 0;
+
+      // Skip header row (first row)
+      for (int i = 1; i < data.length; i++) {
+        try {
+          final row = data[i];
+
+          // Ensure row has enough columns
+          if (row.length < 8) {
+            debugPrint('Row $i has insufficient columns, skipping');
+            skipped++;
+            continue;
+          }
+
+          final id = int.tryParse(row[0].toString());
+          final name = row[1]?.toString() ?? '';
+          final phone = row[2]?.toString();
+          final area = row[3]?.toString();
+          final address = row[4]?.toString();
+          final aadhaar = row[5]?.toString();
+          final riskLevel = row[6]?.toString();
+          final createdAt = row[7]?.toString() ?? DateTime.now().toString();
+
+          if (name.isEmpty) {
+            debugPrint('Row $i: Name is empty, skipping');
+            skipped++;
+            continue;
+          }
+
+          // Check if customer already exists
+          if (id != null && existingIds.contains(id)) {
+            debugPrint('Customer ID $id already exists, skipping');
+            skipped++;
+            continue;
+          }
+
+          final customerMap = {
+            'id': id,
+            'name': name,
+            'phone': phone,
+            'area': area,
+            'address': address,
+            'aadhaar_number': aadhaar,
+            'risk_level': riskLevel,
+            'is_synced': 1,
+            'created_at': createdAt,
+            'updated_at': DateTime.now().toString(),
+          };
+
+          await _dbHelper.insertCustomer(customerMap);
+          imported++;
+        } catch (e) {
+          debugPrint('Error processing customer row $i: $e');
+          skipped++;
+        }
+      }
+
+      debugPrint(
+          'Imported $imported customers, skipped $skipped duplicates/invalid rows');
+      return true;
+    } catch (e) {
+      debugPrint('Error syncing customers from sheets: $e');
+      return false;
+    }
+  }
+
+  /// Sync loans from Google Sheets to local database
+  Future<bool> _syncSheetsToLoans(List<List<Object?>> data) async {
+    try {
+      debugPrint('Starting import: Loans (${data.length} rows)');
+
+      // Fetch existing loan IDs to avoid duplicates
+      final existingLoans = await _dbHelper.getLoans();
+      final existingIds = {for (var loan in existingLoans) loan['id']};
+
+      int imported = 0;
+      int skipped = 0;
+
+      // Skip header row (first row)
+      for (int i = 1; i < data.length; i++) {
+        try {
+          final row = data[i];
+
+          // Ensure row has enough columns
+          if (row.length < 12) {
+            debugPrint('Row $i has insufficient columns, skipping');
+            skipped++;
+            continue;
+          }
+
+          final id = int.tryParse(row[0].toString());
+          final customerId = int.tryParse(row[1].toString());
+          final loanType = row[2]?.toString() ?? '';
+          final principal = double.tryParse(row[3].toString()) ?? 0.0;
+          final totalPayable = double.tryParse(row[4].toString()) ?? 0.0;
+          final daily = double.tryParse(row[5].toString()) ?? 0.0;
+          final totalDays = int.tryParse(row[6].toString()) ?? 0;
+          final collected = double.tryParse(row[7].toString()) ?? 0.0;
+          final remaining = double.tryParse(row[8].toString()) ?? 0.0;
+          final status = row[9]?.toString() ?? 'ACTIVE';
+          final startDate = row[10]?.toString() ?? DateTime.now().toString();
+          final endDate = row[11]?.toString() ?? DateTime.now().toString();
+
+          if (customerId == null) {
+            debugPrint('Row $i: Customer ID is missing, skipping');
+            skipped++;
+            continue;
+          }
+
+          // Check if loan already exists
+          if (id != null && existingIds.contains(id)) {
+            debugPrint('Loan ID $id already exists, skipping');
+            skipped++;
+            continue;
+          }
+
+          final loanMap = {
+            'id': id,
+            'customer_id': customerId,
+            'loan_type': loanType,
+            'principal_amount': principal,
+            'total_payable_amount': totalPayable,
+            'daily_amount': daily,
+            'total_days': totalDays,
+            'total_collected_amount': collected,
+            'remaining_amount': remaining,
+            'status': status,
+            'start_date': startDate,
+            'expected_end_date': endDate,
+            'created_at': DateTime.now().toString(),
+            'updated_at': DateTime.now().toString(),
+          };
+
+          await _dbHelper.insertLoan(loanMap);
+          imported++;
+        } catch (e) {
+          debugPrint('Error processing loan row $i: $e');
+          skipped++;
+        }
+      }
+
+      debugPrint(
+          'Imported $imported loans, skipped $skipped duplicates/invalid rows');
+      return true;
+    } catch (e) {
+      debugPrint('Error syncing loans from sheets: $e');
+      return false;
+    }
+  }
+
+  /// Sync payments from Google Sheets to local database
+  Future<bool> _syncSheetsToPayments(List<List<Object?>> data) async {
+    try {
+      debugPrint('Starting import: Payments (${data.length} rows)');
+
+      // Fetch existing payment IDs to avoid duplicates
+      final existingPayments = await _dbHelper.getPayments();
+      final existingIds = {for (var payment in existingPayments) payment['id']};
+
+      int imported = 0;
+      int skipped = 0;
+
+      // Skip header row (first row)
+      for (int i = 1; i < data.length; i++) {
+        try {
+          final row = data[i];
+
+          // Ensure row has enough columns
+          if (row.length < 7) {
+            debugPrint('Row $i has insufficient columns, skipping');
+            skipped++;
+            continue;
+          }
+
+          final id = int.tryParse(row[0].toString());
+          final loanId = int.tryParse(row[1].toString());
+          final amount = double.tryParse(row[2].toString()) ?? 0.0;
+          final paymentType = row[3]?.toString() ?? '';
+          final paymentDate = row[4]?.toString() ?? DateTime.now().toString();
+          final remaining = double.tryParse(row[5].toString()) ?? 0.0;
+          final createdAt = row[6]?.toString() ?? DateTime.now().toString();
+
+          if (loanId == null) {
+            debugPrint('Row $i: Loan ID is missing, skipping');
+            skipped++;
+            continue;
+          }
+
+          // Check if payment already exists
+          if (id != null && existingIds.contains(id)) {
+            debugPrint('Payment ID $id already exists, skipping');
+            skipped++;
+            continue;
+          }
+
+          final paymentMap = {
+            'id': id,
+            'loan_id': loanId,
+            'payment_date': paymentDate,
+            'amount_paid': amount,
+            'payment_type': paymentType,
+            'remaining_amount': remaining,
+            'created_at': createdAt,
+          };
+
+          await _dbHelper.insertPayment(paymentMap);
+          imported++;
+        } catch (e) {
+          debugPrint('Error processing payment row $i: $e');
+          skipped++;
+        }
+      }
+
+      debugPrint(
+          'Imported $imported payments, skipped $skipped duplicates/invalid rows');
+      return true;
+    } catch (e) {
+      debugPrint('Error syncing payments from sheets: $e');
+      return false;
+    }
+  }
 }

@@ -3,7 +3,8 @@
 class GoogleSheetsConfig {
   /// Your Google Sheets Spreadsheet ID
   /// Get from: https://docs.google.com/spreadsheets/d/{SPREADSHEET_ID}/edit
-  static const String spreadsheetId = '1A83-ixEoEYj9HWskYaxbi57buRe_WA0IJbQLf3T-VGw';
+  static const String spreadsheetId =
+      '1A83-ixEoEYj9HWskYaxbi57buRe_WA0IJbQLf3T-VGw';
 
   /// Google Cloud Project Client ID (for Android)
   /// Get from: Google Cloud Console → Credentials
@@ -15,10 +16,14 @@ class GoogleSheetsConfig {
   static const String loansSheet = 'Loans';
   static const String paymentsSheet = 'Payments';
   static const String appUpdateSheet = 'AppUpdate';
+  static const String collectionEntrySheet = 'CollectionEntry';
+  static const String paymentAllocationSheet = 'PaymentAllocation';
 
   /// Sync settings
   static const bool autoSyncOnStartup = false;
   static const Duration syncInterval = Duration(hours: 1);
+  static const bool enableAutomaticSync = true;
+  static const Duration automaticSyncInterval = Duration(minutes: 5);
 
   /// Cache settings
   static const Duration cacheTtl = Duration(minutes: 5);

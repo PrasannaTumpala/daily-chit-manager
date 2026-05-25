@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import '../../core/db/database_helper.dart';
+import '../../generated_localizations/app_localizations.dart';
 import 'custom_payment_dialog.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../modules/payment/quick_payment_screen.dart';
+import '../../core/sync/automatic_sync_service.dart';
+import '../../config/google_sheets_config.dart';
 
 class CollectionsScreen extends StatefulWidget {
   const CollectionsScreen({super.key});
@@ -28,6 +32,10 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
   bool hideCompletedCustomers = false;
 
   String selectedArea = "ALL";
+
+  TextEditingController searchController = TextEditingController();
+
+  String searchQuery = "";
 
   List<String> areas = ["ALL"];
 
@@ -65,9 +73,17 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
       }
     }
     if (selectedArea != "ALL") {
-      filteredCustomers = allCustomers
+      filteredCustomers = filteredCustomers
           .where((customer) => customer['area'] == selectedArea)
           .toList();
+    }
+
+    if (searchQuery.trim().isNotEmpty) {
+      filteredCustomers = filteredCustomers.where((customer) {
+        final name = customer['name'].toString().toLowerCase();
+
+        return name.contains(searchQuery.toLowerCase());
+      }).toList();
     }
 
     if (hideCompletedCustomers) {
@@ -176,6 +192,15 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
     if (!(result['success'] as bool)) {
       return;
     }
+    // Add this after payment is successful
+    if (result['payment_id'] != null) {
+      Future.delayed(const Duration(milliseconds: 500), () {
+        AutomaticSyncService()
+            .syncPaymentToSheets(
+                result['payment_id'], GoogleSheetsConfig.spreadsheetId)
+            .catchError((e) => debugPrint('Sync error: $e'));
+      });
+    }
 
     setState(() {
       paidStatusMap[loan['id']] = true;
@@ -229,6 +254,16 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
 
       if (!(result['success'] as bool)) {
         return;
+      }
+
+      // Add this after payment is successful
+      if (result['payment_id'] != null) {
+        Future.delayed(const Duration(milliseconds: 500), () {
+          AutomaticSyncService()
+              .syncPaymentToSheets(
+                  result['payment_id'], GoogleSheetsConfig.spreadsheetId)
+              .catchError((e) => debugPrint('Sync error: $e'));
+        });
       }
 
       await loadCustomers();
@@ -357,7 +392,7 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
           color: Colors.white,
           borderRadius: BorderRadius.circular(24),
         ),
-        child: const Center(child: Text("No customers found")),
+        child: Center(child: Text(AppLocalizations.of(context)!.noDataFound)),
       );
     }
 
@@ -1231,7 +1266,9 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                   const SizedBox(height: 16),
                   Row(
                     children: [
+                      // AREA FILTER
                       Expanded(
+                        flex: 2,
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           decoration: BoxDecoration(
@@ -1259,10 +1296,65 @@ class _CollectionsScreenState extends State<CollectionsScreen> {
                           ),
                         ),
                       ),
-                      const SizedBox(width: 12),
+
+                      const SizedBox(width: 10),
+
+                      // SEARCH
+                      Expanded(
+                        flex: 3,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: TextField(
+                            controller: searchController,
+                            decoration: const InputDecoration(
+                              border: InputBorder.none,
+                              hintText: "Search",
+                              icon: Icon(Icons.search),
+                            ),
+                            onChanged: (value) async {
+                              searchQuery = value;
+
+                              currentIndex = 0;
+
+                              await loadCustomers();
+                            },
+                          ),
+                        ),
+                      ),
+
+                      const SizedBox(width: 10),
+
+                      // QUICK PAYMENT
+                      InkWell(
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const QuickPaymentScreen(),
+                            ),
+                          );
+
+                          await loadCustomers();
+                        },
+                        borderRadius: BorderRadius.circular(16),
+                        child: Container(
+                          padding: const EdgeInsets.all(14),
+                          decoration: BoxDecoration(
+                            color: Colors.green,
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(
+                            Icons.currency_rupee,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 18),
                   buildCustomerCard(),
                   ...activeLoans.map(buildLoanCard),
                   const SizedBox(height: 10),

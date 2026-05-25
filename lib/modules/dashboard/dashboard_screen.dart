@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/db/database_helper.dart';
+import '../../generated_localizations/app_localizations.dart';
 import '../collections/collections_screen.dart';
 import '../customer/customer_list_screen.dart';
 import '../risk/risk_customers_screen.dart';
@@ -41,6 +42,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   int currentIndex = 0;
 
+  DateTime selectedDate = DateTime.now();
+
+  String get formattedSelectedDate {
+    return "${selectedDate.year.toString().padLeft(4, '0')}-"
+        "${selectedDate.month.toString().padLeft(2, '0')}-"
+        "${selectedDate.day.toString().padLeft(2, '0')}";
+  }
+
   @override
   void initState() {
     super.initState();
@@ -73,9 +82,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final loans = await db.query('loan');
 
-    final activeLoans = loans
-        .where((loan) => loan['status'] == 'ACTIVE')
-        .toList();
+    final activeLoans =
+        loans.where((loan) => loan['status'] == 'ACTIVE').toList();
 
     double todayCollectedAmount = 0;
 
@@ -110,10 +118,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
       todayTotalAmount += (loan['daily_amount'] as num).toDouble();
 
-      final today =
-          "${DateTime.now().year.toString().padLeft(4, '0')}-"
-          "${DateTime.now().month.toString().padLeft(2, '0')}-"
-          "${DateTime.now().day.toString().padLeft(2, '0')}";
+      final selectedDateString = formattedSelectedDate;
 
       final paymentResult = await db.rawQuery(
         '''
@@ -122,7 +127,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   WHERE loan_id = ?
   AND payment_date = ?
   ''',
-        [loan['id'], today],
+        [loan['id'], selectedDateString],
       );
 
       final collectedToday =
@@ -147,10 +152,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       }
     }
 
-    final activeMembers = activeLoans
-        .map((loan) => loan['customer_id'])
-        .toSet()
-        .length;
+    final activeMembers =
+        activeLoans.map((loan) => loan['customer_id']).toSet().length;
 
     setState(() {
       totalCustomers = customers.length;
@@ -181,6 +184,23 @@ class _DashboardScreenState extends State<DashboardScreen> {
     });
   }
 
+  Future<void> pickDate() async {
+    final pickedDate = await showDatePicker(
+      context: context,
+      initialDate: selectedDate,
+      firstDate: DateTime(2020),
+      lastDate: DateTime.now(),
+    );
+
+    if (pickedDate != null) {
+      setState(() {
+        selectedDate = pickedDate;
+      });
+
+      loadDashboard();
+    }
+  }
+
   Widget buildHeader() {
     return Container(
       width: double.infinity,
@@ -192,17 +212,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Dashboard",
-            style: TextStyle(
+          Text(
+            AppLocalizations.of(context)!.dashboard,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 34,
               fontWeight: FontWeight.bold,
             ),
           ),
-
           const SizedBox(height: 10),
-
           Text(
             "${DateTime.now().day}/${DateTime.now().month}/${DateTime.now().year}",
             style: const TextStyle(
@@ -217,6 +235,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget buildInfoStrip() {
+    final loc = AppLocalizations.of(context)!;
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 10),
       decoration: BoxDecoration(
@@ -227,26 +246,25 @@ class _DashboardScreenState extends State<DashboardScreen> {
         children: [
           Expanded(
             child: buildInfoItem(
-              "Members",
+              loc.members,
               totalCustomers.toString(),
               Colors.blue,
             ),
           ),
-
           Expanded(
             child: buildInfoItem(
-              "Active",
+              loc.active,
               activeCustomers.toString(),
               Colors.green,
             ),
           ),
-
           Expanded(
-            child: buildInfoItem("Loans", totalLoans.toString(), Colors.orange),
+            child:
+                buildInfoItem(loc.loans, totalLoans.toString(), Colors.orange),
           ),
-
           Expanded(
-            child: buildInfoItem("Risk", riskCustomers.toString(), Colors.red),
+            child: buildInfoItem(
+                loc.riskCustomers, riskCustomers.toString(), Colors.red),
           ),
         ],
       ),
@@ -264,9 +282,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             fontWeight: FontWeight.bold,
           ),
         ),
-
         const SizedBox(height: 4),
-
         Text(
           title,
           style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
@@ -286,9 +302,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             fontSize: 18,
           ),
         ),
-
         const SizedBox(height: 6),
-
         Text(
           title,
           style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
@@ -297,7 +311,58 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  Widget buildDateSelector() {
+    final loc = AppLocalizations.of(context)!;
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            Icons.calendar_month,
+            color: Colors.green.shade700,
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  "${selectedDate.day}/${selectedDate.month}/${selectedDate.year}",
+                  style: const TextStyle(
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  loc.showingDashboardStatistics,
+                  style: TextStyle(
+                    color: Colors.grey.shade600,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ElevatedButton(
+            onPressed: pickDate,
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.green.shade700,
+              foregroundColor: Colors.white,
+            ),
+            child: Text(loc.save),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget buildTodayCollectionCard() {
+    final loc = AppLocalizations.of(context)!;
     final total = todayCollected + todayPending;
 
     final progress = total == 0 ? 0.0 : todayCollected / total;
@@ -311,43 +376,37 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            "Today's Chit Collection Status",
-            style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+          Text(
+            loc.chitCollectionStatus,
+            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 22),
-
           Row(
             children: [
               Expanded(
                 child: buildAmountInfo(
-                  "Total Chits",
+                  loc.totalChits,
                   "$totalTodayChits",
                   Colors.blue,
                 ),
               ),
-
               Expanded(
                 child: buildAmountInfo(
-                  "Collected Chits",
+                  loc.collectedChits,
                   "$collectedTodayChits",
                   Colors.green,
                 ),
               ),
-
               Expanded(
                 child: buildAmountInfo(
-                  "Pending Chits",
+                  loc.pendingChits,
                   "$pendingTodayChits",
                   Colors.red,
                 ),
               ),
             ],
           ),
-
           const SizedBox(height: 20),
-
           LinearProgressIndicator(
             value: progress,
             minHeight: 12,
@@ -361,45 +420,38 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget buildTodayAmountCollectionCard() {
+    final loc = AppLocalizations.of(context)!;
     return InkWell(
       onTap: () {
-        showTodayCollectionDetails();
+        showCollectionDetails();
       },
-
       borderRadius: BorderRadius.circular(28),
-
       child: Container(
         padding: const EdgeInsets.all(22),
-
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(28),
         ),
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
-            const Text(
-              "Today's Amount Collection Status",
-              style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
+            Text(
+              loc.amountCollectionStatus,
+              style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
             ),
-
             const SizedBox(height: 22),
-
             Row(
               children: [
                 Expanded(
                   child: buildAmountInfo(
-                    "Total",
+                    loc.total,
                     "₹${todayExpectedAmount.toStringAsFixed(0)}",
                     Colors.blue,
                   ),
                 ),
-
                 Expanded(
                   child: buildAmountInfo(
-                    "Collected",
+                    loc.collected,
                     "₹${todayCollected.toStringAsFixed(0)}",
                     Colors.green,
                   ),
@@ -412,12 +464,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  void showTodayCollectionDetails() async {
-    final today =
-        "${DateTime.now().year.toString().padLeft(4, '0')}-"
-        "${DateTime.now().month.toString().padLeft(2, '0')}-"
-        "${DateTime.now().day.toString().padLeft(2, '0')}";
-
+  void showCollectionDetails() async {
+    final selectedDateString = formattedSelectedDate;
     final db = await DatabaseHelper.instance.database;
 
     final payments = await db.rawQuery(
@@ -446,25 +494,20 @@ class _DashboardScreenState extends State<DashboardScreen> {
     END,
     c.name
 ''',
-      [today],
+      [selectedDateString],
     );
     showDialog(
       context: context,
-
       builder: (_) {
         return Dialog(
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(24),
           ),
-
           child: Container(
             padding: const EdgeInsets.all(20),
-
             constraints: const BoxConstraints(maxHeight: 600),
-
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
-
               children: [
                 Text(
                   "Today's Collections",
@@ -474,50 +517,41 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: Colors.green.shade700,
                   ),
                 ),
-
                 const SizedBox(height: 8),
-
-                Text(today, style: TextStyle(color: Colors.grey.shade600)),
-
+                Text(selectedDateString,
+                    style: TextStyle(color: Colors.grey.shade600)),
                 const SizedBox(height: 20),
-
                 Expanded(
                   child: payments.isEmpty
-                      ? const Center(child: Text("No collections today"))
+                      ? Center(
+                          child:
+                              Text(AppLocalizations.of(context)!.noDataFound))
                       : ListView.builder(
                           itemCount: payments.length,
-
                           itemBuilder: (context, index) {
                             final payment = payments[index];
 
                             return Container(
                               margin: const EdgeInsets.only(bottom: 12),
-
                               padding: const EdgeInsets.all(16),
-
                               decoration: BoxDecoration(
                                 color: Colors.grey.shade100,
                                 borderRadius: BorderRadius.circular(18),
                               ),
-
                               child: Row(
                                 children: [
                                   CircleAvatar(
                                     backgroundColor: Colors.green.shade100,
-
                                     child: Icon(
                                       Icons.currency_rupee,
                                       color: Colors.green.shade700,
                                     ),
                                   ),
-
                                   const SizedBox(width: 14),
-
                                   Expanded(
                                     child: Column(
                                       crossAxisAlignment:
                                           CrossAxisAlignment.start,
-
                                       children: [
                                         Text(
                                           payment['customer_name'].toString(),
@@ -526,30 +560,24 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                             fontSize: 16,
                                           ),
                                         ),
-
                                         const SizedBox(height: 4),
-
                                         Text(
                                           "Loan: ₹${(payment['total_payable_amount'] as num).toInt()}",
                                         ),
                                       ],
                                     ),
                                   ),
-
                                   Text(
                                     (payment['total_paid'] as num).toDouble() >
                                             0
                                         ? "₹${(payment['total_paid'] as num).toInt()}"
                                         : "NOT PAID",
-
                                     style: TextStyle(
-                                      color:
-                                          (payment['total_paid'] as num)
+                                      color: (payment['total_paid'] as num)
                                                   .toDouble() >
                                               0
                                           ? Colors.green.shade700
                                           : Colors.red.shade700,
-
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
                                     ),
@@ -586,9 +614,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             "Overall Business",
             style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
           ),
-
           const SizedBox(height: 22),
-
           Row(
             children: [
               Expanded(
@@ -598,7 +624,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Colors.blue,
                 ),
               ),
-
               Expanded(
                 child: buildAmountInfo(
                   "Collected",
@@ -606,7 +631,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   Colors.green,
                 ),
               ),
-
               Expanded(
                 child: buildAmountInfo(
                   "Outstanding",
@@ -616,9 +640,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ],
           ),
-
           const SizedBox(height: 20),
-
           LinearProgressIndicator(
             value: progress,
             minHeight: 12,
@@ -676,9 +698,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, color: selected ? Colors.green : Colors.grey),
-
             const SizedBox(height: 4),
-
             Text(
               title,
               style: TextStyle(
@@ -697,7 +717,6 @@ class _DashboardScreenState extends State<DashboardScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: const Color(0xfff4f6fa),
-
       body: isLoading
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
@@ -706,21 +725,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 padding: const EdgeInsets.all(16),
                 children: [
                   buildInfoStrip(),
-
                   const SizedBox(height: 20),
-
+                  buildDateSelector(),
+                  const SizedBox(height: 20),
                   buildTodayCollectionCard(),
-
                   const SizedBox(height: 20),
-
                   buildTodayAmountCollectionCard(),
-
                   const SizedBox(height: 20),
-
                   buildOverallCard(),
-
-                  const SizedBox(height: 24),
-
                   const SizedBox(height: 40),
                 ],
               ),

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
 import '../../core/db/database_helper.dart';
+import '../../core/sync/automatic_sync_service.dart';
+import '../../config/google_sheets_config.dart';
 
 class QuickPaymentScreen extends StatefulWidget {
   const QuickPaymentScreen({super.key});
@@ -127,6 +129,15 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
     showMessage(result['message'], result['success']);
 
     if (result['success'] == true) {
+      if (result['payment_id'] != null) {
+        Future.delayed(const Duration(milliseconds: 500), () {
+          AutomaticSyncService()
+              .syncPaymentToSheets(
+                  result['payment_id'], GoogleSheetsConfig.spreadsheetId)
+              .catchError((e) => debugPrint('Sync error: $e'));
+        });
+      }
+
       await loadLoans(selectedCustomerId!);
 
       selectedLoanId = null;
@@ -148,56 +159,33 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey.shade100,
-
       appBar: AppBar(
         title: const Text("Quick Payment"),
-
         backgroundColor: Colors.green,
-
         foregroundColor: Colors.white,
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(20),
-
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
-
           children: [
             buildSectionTitle("Select Customer"),
-
             const SizedBox(height: 10),
-
             buildCustomerDropdown(),
-
             const SizedBox(height: 24),
-
             buildSectionTitle("Select Loan"),
-
             const SizedBox(height: 10),
-
             buildLoanDropdown(),
-
             if (selectedLoanId != null) buildLoanSummaryCard(),
-
             const SizedBox(height: 24),
-
             buildSectionTitle("Payment Date"),
-
             const SizedBox(height: 10),
-
             buildDatePicker(),
-
             const SizedBox(height: 24),
-
             buildSectionTitle("Amount"),
-
             const SizedBox(height: 10),
-
             buildAmountField(),
-
             const SizedBox(height: 32),
-
             buildPayButton(),
           ],
         ),
@@ -215,28 +203,21 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
   Widget buildCustomerDropdown() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
       ),
-
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: selectedCustomerId,
-
           isExpanded: true,
-
           hint: const Text("Choose Customer"),
-
           items: customers.map((customer) {
             return DropdownMenuItem<int>(
               value: customer['id'],
-
               child: Text("${customer['name']} - ${customer['phone']}"),
             );
           }).toList(),
-
           onChanged: (value) async {
             setState(() {
               selectedCustomerId = value;
@@ -252,32 +233,25 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
   Widget buildLoanDropdown() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
       ),
-
       child: DropdownButtonHideUnderline(
         child: DropdownButton<int>(
           value: selectedLoanId,
-
           isExpanded: true,
-
           hint: const Text("Choose Loan"),
-
           items: loans.map((loan) {
             final remaining = (loan['remaining_amount'] as num).toDouble();
 
             return DropdownMenuItem<int>(
               value: loan['id'],
-
               child: Text(
                 "${loan['loan_type']} - Remaining ₹${remaining.toStringAsFixed(0)}",
               ),
             );
           }).toList(),
-
           onChanged: (value) {
             final loan = loans.firstWhere((l) => l['id'] == value);
 
@@ -299,26 +273,21 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
     return Container(
       margin: const EdgeInsets.only(top: 18),
       padding: const EdgeInsets.all(18),
-
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(22),
       ),
-
       child: Column(
         children: [
           buildSummaryRow("Loan Type", loan['loan_type']),
-
           buildSummaryRow(
             "Daily Amount",
             "₹${(loan['daily_amount'] as num).toInt()}",
           ),
-
           buildSummaryRow(
             "Remaining",
             "₹${(loan['remaining_amount'] as num).toInt()}",
           ),
-
           buildSummaryRow(
             "Collected",
             "₹${(loan['total_collected_amount'] as num).toInt()}",
@@ -331,13 +300,11 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
   Widget buildSummaryRow(String label, String value) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
-
       child: Row(
         children: [
           Expanded(
             child: Text(label, style: TextStyle(color: Colors.grey.shade700)),
           ),
-
           Text(value, style: const TextStyle(fontWeight: FontWeight.bold)),
         ],
       ),
@@ -347,27 +314,20 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
   Widget buildDatePicker() {
     return InkWell(
       onTap: pickDate,
-
       borderRadius: BorderRadius.circular(18),
-
       child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(18),
-
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(18),
         ),
-
         child: Row(
           children: [
             const Icon(Icons.calendar_month, color: Colors.green),
-
             const SizedBox(width: 12),
-
             Text(
               formatDate(selectedDate),
-
               style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
             ),
           ],
@@ -382,19 +342,13 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
         color: Colors.white,
         borderRadius: BorderRadius.circular(18),
       ),
-
       child: TextField(
         controller: amountController,
-
         keyboardType: TextInputType.number,
-
         style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-
         decoration: const InputDecoration(
           border: InputBorder.none,
-
           contentPadding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-
           hintText: "Enter Amount",
         ),
       ),
@@ -405,23 +359,18 @@ class _QuickPaymentScreenState extends State<QuickPaymentScreen> {
     return SizedBox(
       width: double.infinity,
       height: 58,
-
       child: ElevatedButton(
         onPressed: isLoading ? null : processPayment,
-
         style: ElevatedButton.styleFrom(
           backgroundColor: Colors.green,
-
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
           ),
         ),
-
         child: isLoading
             ? const CircularProgressIndicator(color: Colors.white)
             : const Text(
                 "PROCESS PAYMENT",
-
                 style: TextStyle(
                   color: Colors.white,
                   fontSize: 16,

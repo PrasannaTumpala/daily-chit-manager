@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../core/db/database_helper.dart';
+import '../../core/sync/automatic_sync_service.dart';
+import '../../config/google_sheets_config.dart';
+import '../../generated_localizations/app_localizations.dart';
 
 class AddCustomerScreen extends StatefulWidget {
   const AddCustomerScreen({super.key});
@@ -40,6 +43,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     }
 
     final now = DateTime.now().toIso8601String();
+    final loc = AppLocalizations.of(context)!;
 
     final customerData = {
       "name": nameController.text.trim(),
@@ -55,19 +59,28 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     };
 
     try {
-      await DatabaseHelper.instance.insertCustomer(customerData);
+      final customerId =
+          await DatabaseHelper.instance.insertCustomer(customerData);
 
       if (!mounted) return;
+      if (customerId != null) {
+        Future.delayed(const Duration(milliseconds: 500), () {
+          AutomaticSyncService()
+              .syncCustomerToSheets(
+                  customerId, GoogleSheetsConfig.spreadsheetId)
+              .catchError((e) => debugPrint('Sync error: $e'));
+        });
+      }
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("Member Added Successfully")),
+        SnackBar(content: Text(loc.memberAddedSuccessfully)),
       );
 
       Navigator.pop(context, true);
     } catch (e) {
       ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text("Error: $e")));
+      ).showSnackBar(SnackBar(content: Text("${loc.error}: $e")));
     }
   }
 
@@ -95,11 +108,12 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.of(context).size.width;
+    final loc = AppLocalizations.of(context)!;
 
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FA),
       appBar: AppBar(
-        title: const Text("Add Member"),
+        title: Text(loc.addMember),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -120,10 +134,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: routeController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  decoration: inputDecoration("Route Number"),
+                  decoration: inputDecoration(loc.routeNumber),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return "Route number is required";
+                      return loc.routeNumberRequired;
                     }
 
                     return null;
@@ -136,14 +150,14 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 TextFormField(
                   controller: nameController,
                   textInputAction: TextInputAction.next,
-                  decoration: inputDecoration("Member Name"),
+                  decoration: inputDecoration(loc.memberName),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return "Member name is required";
+                      return loc.memberNameRequired;
                     }
 
                     if (value.trim().length < 3) {
-                      return "Enter valid member name";
+                      return loc.enterValidMemberName;
                     }
 
                     return null;
@@ -157,7 +171,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: mobileController,
                   keyboardType: TextInputType.phone,
                   textInputAction: TextInputAction.next,
-                  decoration: inputDecoration("Mobile Number"),
+                  decoration: inputDecoration(loc.mobileNumber),
                   validator: (value) {
                     // Allow empty/null values
                     if (value == null || value.trim().isEmpty) {
@@ -168,7 +182,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
 
                     // Validate only if value is entered
                     if (!RegExp(r'^[0-9]{10}$').hasMatch(mobile)) {
-                      return "Enter valid 10 digit mobile number";
+                      return loc.enterValid10DigitMobile;
                     }
 
                     return null;
@@ -178,11 +192,10 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 const SizedBox(height: 16),
 
                 // AREA
-                // AREA
                 DropdownButtonFormField<String>(
                   value:
                       areaController.text.isEmpty ? null : areaController.text,
-                  decoration: inputDecoration("Area"),
+                  decoration: inputDecoration(loc.area),
                   items: ["Sai Nagar", "Kotturu", "Eluru"].map((area) {
                     return DropdownMenuItem(value: area, child: Text(area));
                   }).toList(),
@@ -191,7 +204,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   },
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
-                      return "Area is required";
+                      return loc.areaRequired;
                     }
 
                     return null;
@@ -206,7 +219,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: addressController,
                   maxLines: 3,
                   textInputAction: TextInputAction.next,
-                  decoration: inputDecoration("Address"),
+                  decoration: inputDecoration(loc.addressOptional),
                 ),
 
                 const SizedBox(height: 24),
@@ -216,7 +229,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   controller: notesController,
                   maxLines: 3,
                   textInputAction: TextInputAction.done,
-                  decoration: inputDecoration("Notes (Optional)"),
+                  decoration: inputDecoration(loc.notesOptional),
                 ),
 
                 const SizedBox(height: 30),
@@ -234,9 +247,9 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    child: const Text(
-                      "Save Member",
-                      style: TextStyle(
+                    child: Text(
+                      loc.saveMember,
+                      style: const TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.bold,
                       ),

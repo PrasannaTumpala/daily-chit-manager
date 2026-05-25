@@ -1,0 +1,151 @@
+# 📱 Multi-Language Feature - User Instructions
+
+## 🎯 Where to Find the Language Switcher
+
+The language switcher is in the **Navigation Drawer** (side menu).
+
+### Steps to Change Language:
+
+1. **Open the Drawer**
+   - Tap the hamburger menu icon (☰) in the top-left corner
+
+2. **Scroll Down**
+   - Scroll down to the bottom of the drawer menu
+
+3. **Find "Language" Option**
+   - Look for the 🌍 **Language** button (with a purple language icon)
+   - It's located in the **GOOGLE SHEETS** section
+   - Below "Check for Updates"
+
+4. **Tap Language**
+   - A dialog will pop up showing language options
+
+5. **Select Your Preferred Language**
+   - ⭕ English
+   - ⭕ Telugu (తెలుగు)
+
+6. **Dialog Closes & App Updates**
+   - The app immediately updates to your selected language
+   - All text, buttons, and menu items change language
+
+7. **Your Choice is Saved**
+   - When you close and reopen the app, it will remember your language choice
+
+---
+
+## 🌍 Languages Supported
+
+### English (en)
+- Dashboard
+- Collections
+- Members
+- Risk Customers
+- All menus and buttons
+
+### Telugu (తెలుగు)
+- డాష్‌బోర్డ్
+- కలెక్షన్‌లు
+- సభ్యులు
+- ఝుమ్మ కస్టమర్‌లు
+- All menus and buttons
+
+---
+
+## ✨ What Changes When You Switch Languages
+
+When you change from English to Telugu (or vice versa), the following updates:
+
+✅ **App Title** - Daily Chit Manager / రోజువారీ చిట్ మేనేజర్
+✅ **Navigation Menu** - All drawer menu items
+✅ **Screen Titles** - Dashboard, Collections, etc.
+✅ **Bottom Navigation** - Tab labels change
+✅ **All Buttons** - "Quick Add Payment", "Google Backup", etc.
+✅ **Error Messages** - "Please sign in first", "Backup Completed", etc.
+✅ **Dialog Titles** - Language selection, etc.
+
+---
+
+## ✨ Features
+
+💡 **Instant Change** - No need to restart the app
+💾 **Persists** - Your choice is saved and remembered
+🎨 **Beautiful UI** - No clunky interfaces
+🌍 **Easy Access** - Just one tap to change
+
+---
+
+## ❓ FAQ
+
+**Q: Where is the language button?**
+A: In the drawer (side menu), scroll down to "GOOGLE SHEETS" section, it's the last item.
+
+**Q: Does my choice get saved?**
+A: Yes! When you close and reopen the app, it remembers your language choice.
+
+**Q: Do I need to restart the app?**
+A: No! The change happens instantly.
+
+**Q: Can I switch back to English after selecting Telugu?**
+A: Yes! Just go back to the Language button and select English.
+
+**Q: What if I don't see the language button?**
+A: Make sure to scroll down in the drawer menu. It's in the GOOGLE SHEETS section.
+
+**Q: Are all features translated?**
+A: Yes! All menus, buttons, and messages are translated.
+
+---
+
+## 🎬 Quick Demo
+
+```
+Drawer opened
+    ↓
+Scroll down
+    ↓
+Tap "Language" (🌍)
+    ↓
+Dialog appears with:
+    ⭕ English
+    ⭕ Telugu
+    ↓
+Tap "Telugu"
+    ↓
+Dialog closes
+    ↓
+All text instantly changes to Telugu ✨
+    ↓
+Preference saved automatically
+```
+
+---
+
+## 🛠️ Technical Notes
+
+- **Type:** Multi-language localization
+- **Storage:** Device local storage (SharedPreferences)
+- **Load Time:** Instant (no network calls)
+- **Default:** English
+- **Supported:** English, Telugu
+
+---
+
+## 📸 Visual Location
+
+```
+Drawer Menu:
+├─ Profile Header
+├─ QUICK OPERATIONS
+│  ├─ Quick Add Payment
+│  └─ Quick Add Loan
+├─ GOOGLE SHEETS
+│  ├─ Google Sign In
+│  ├─ Google Backup
+│  ├─ Google Sync
+│  ├─ Check for Updates
+│  └─ 🌍 Language ← HERE!
+```
+
+---
+
+**Enjoy your multi-language Daily Chit Manager app!** 🎉

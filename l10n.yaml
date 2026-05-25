@@ -1,0 +1,13 @@
+# L10n configuration file
+# This tells Flutter where to find the ARB translation files
+
+arb-dir: lib/110n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+output-dir: lib/generated_localizations
+nullable-getter: false
+
+# Supported locales
+# These should match your ARB files (app_en.arb, app_te.arb, etc.)
+# Each locale will generate corresponding localization class

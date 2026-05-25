@@ -1,10 +1,8 @@
 import 'package:googleapis/sheets/v4.dart' as sheets;
-import 'package:googleapis_auth/googleapis_auth.dart' as auth;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:flutter/material.dart';
-
 
 /// Google Sheets Service for syncing data with Google Sheets
 /// This service handles authentication and CRUD operations on Google Sheets
@@ -84,7 +82,8 @@ class GoogleSheetsService {
       _sheetsApi = sheets.SheetsApi(client);
       _apiInitialized = true;
 
-      debugPrint('Google Sheets API initialized for user: ${_currentUser?.email}');
+      debugPrint(
+          'Google Sheets API initialized for user: ${_currentUser?.email}');
     } catch (e) {
       debugPrint('API initialization error: $e');
     }
@@ -162,7 +161,8 @@ class GoogleSheetsService {
       }
 
       if (!_apiInitialized) {
-        debugPrint('writeToSheet: API not initialized, attempting to initialize');
+        debugPrint(
+            'writeToSheet: API not initialized, attempting to initialize');
         await _initializeApi();
       }
 
@@ -171,7 +171,8 @@ class GoogleSheetsService {
         return false;
       }
 
-      debugPrint('writeToSheet: writing ${values.length} rows to $_spreadsheetId:$sheetName');
+      debugPrint(
+          'writeToSheet: writing ${values.length} rows to $_spreadsheetId:$sheetName');
 
       final range = '$sheetName!A1';
       await _sheetsApi.spreadsheets.values.update(
@@ -298,8 +299,7 @@ class GoogleSheetsService {
 class GoogleAuthClient extends http.BaseClient {
   final Map<String, String> _headers;
 
-  final http.Client _client =
-      http.Client();
+  final http.Client _client = http.Client();
 
   GoogleAuthClient(this._headers);
 

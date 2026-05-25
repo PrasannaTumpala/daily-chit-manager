@@ -26,14 +26,14 @@ class DatabaseHelper {
     String path = join(databasePath, 'daily_chit_manager.db');
 
     final db = await openDatabase(path, version: 1, onCreate: _onCreate);
-    
+
     // Apply performance optimizations
     await db.enableOptimizations();
     await db.createPerformanceIndexes();
     await db.optimizeDatabase();
-    
+
     debugPrint('Database initialized with performance optimizations');
-    
+
     return db;
   }
 
@@ -177,7 +177,6 @@ class DatabaseHelper {
     await db.update(
       'loan',
       {'remaining_amount': remainingAmount, 'status': loanStatus},
-
       where: 'id = ?',
       whereArgs: [loanId],
     );
@@ -279,8 +278,8 @@ class DatabaseHelper {
           [loanId, formattedDate],
         );
 
-        final alreadyAllocated = (existingAllocation.first['total'] as num)
-            .toDouble();
+        final alreadyAllocated =
+            (existingAllocation.first['total'] as num).toDouble();
 
         final pendingForDay = daily - alreadyAllocated;
 
@@ -326,8 +325,8 @@ class DatabaseHelper {
           'created_at': DateTime.now().toString(),
         });
       } else {
-        final oldAmount = (existingCollection.first['amount_collected'] as num)
-            .toDouble();
+        final oldAmount =
+            (existingCollection.first['amount_collected'] as num).toDouble();
 
         await txn.update(
           'collection_entry',
@@ -464,7 +463,7 @@ ORDER BY customer.id
     );
   }
 
-  Future<void> quickCollectPayment(int loanId, double amount) async {
+  Future<int> quickCollectPayment(int loanId, double amount) async {
     final db = await database;
 
     final loanData = await db.query(
@@ -483,7 +482,7 @@ ORDER BY customer.id
       updatedRemaining = 0;
     }
 
-    await db.insert('payment', {
+    final paymentId = await db.insert('payment', {
       'loan_id': loanId,
       'payment_date': DateTime.now().toString().split(' ')[0],
       'amount_paid': amount,
@@ -493,6 +492,8 @@ ORDER BY customer.id
     });
 
     await updateLoanRemainingAmount(loanId, updatedRemaining);
+
+    return paymentId;
   }
 
   Future<List<Map<String, dynamic>>> getRouteCustomers() async {
@@ -508,31 +509,23 @@ ORDER BY customer.id
 
     return await db.query(
       'loan',
-
       where: 'customer_id = ?',
-
       whereArgs: [customerId],
     );
   }
 
   Future<void> addCollectionEntry({
     required int loanId,
-
     required String status,
-
     required double amountCollected,
   }) async {
     final db = await database;
 
     await db.insert('collection_entry', {
       'loan_id': loanId,
-
       'collection_date': DateTime.now().toString().split(' ')[0],
-
       'status': status,
-
       'amount_collected': amountCollected,
-
       'created_at': DateTime.now().toString(),
     });
   }
@@ -544,9 +537,7 @@ ORDER BY customer.id
 
     final result = await db.query(
       'collection_entry',
-
       where: 'loan_id = ? AND collection_date = ?',
-
       whereArgs: [loanId, today],
     );
 
@@ -556,27 +547,23 @@ ORDER BY customer.id
   Future<void> markLoanNotPaid(int loanId) async {
     await addCollectionEntry(
       loanId: loanId,
-
       status: 'NOT_PAID',
-
       amountCollected: 0,
     );
   }
 
-  Future<void> quickPaidCollect({
+  Future<Map<String, dynamic>> quickPaidCollect({
     required int loanId,
-
     required double amount,
   }) async {
-    await quickCollectPayment(loanId, amount);
+    final paymentId = await quickCollectPayment(loanId, amount);
 
     await addCollectionEntry(
       loanId: loanId,
-
       status: 'PAID',
-
       amountCollected: amount,
     );
+    return {'payment_id': paymentId, 'success': true};
   }
 
   Future<String?> getTodayLoanStatus(int loanId) async {
@@ -586,9 +573,7 @@ ORDER BY customer.id
 
     final result = await db.query(
       'collection_entry',
-
       where: 'loan_id = ? AND collection_date = ?',
-
       whereArgs: [loanId, today],
     );
 

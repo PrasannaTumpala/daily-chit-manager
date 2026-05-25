@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../dashboard/dashboard_screen.dart';
 import '../collections/collections_screen.dart';
@@ -8,8 +9,10 @@ import '../loan/quick_add_loan_screen.dart';
 import '../payment/quick_payment_screen.dart';
 import '../../core/services/google_sheets_service.dart';
 import '../../core/services/app_update_service.dart';
+import '../../core/services/language_provider.dart';
 import '../../core/sync/sync_manager.dart';
 import '../../config/google_sheets_config.dart';
+import '../../generated_localizations/app_localizations.dart';
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -56,18 +59,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     });
   }
 
-  String _getTitle() {
+  String _getTitle(BuildContext context) {
+    final loc = AppLocalizations.of(context)!;
     switch (_selectedIndex) {
       case 0:
-        return "Dashboard";
+        return loc.dashboard;
       case 1:
-        return "Collections";
+        return loc.collections;
       case 2:
-        return "Members";
+        return loc.members;
       case 3:
-        return "Risk Customers";
+        return loc.riskCustomers;
       default:
-        return "Daily Chit Manager";
+        return loc.appTitle;
     }
   }
 
@@ -83,12 +87,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text(
-              "Daily Chit Manager",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+            Text(
+              AppLocalizations.of(context)!.appTitle,
+              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
             ),
             Text(
-              _getTitle(),
+              _getTitle(context),
               style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w400),
             ),
           ],
@@ -152,7 +156,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      "QUICK OPERATIONS",
+                      AppLocalizations.of(context)!.quickOperations,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -166,7 +170,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       Icons.add_circle_outline,
                       color: Colors.green,
                     ),
-                    title: const Text("Quick Add Payment"),
+                    title: Text(AppLocalizations.of(context)!.quickAddPayment),
                     onTap: () {
                       Navigator.pop(context);
 
@@ -185,7 +189,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       Icons.add_circle_outline,
                       color: Colors.green,
                     ),
-                    title: const Text("Quick Add Loan"),
+                    title: Text(AppLocalizations.of(context)!.quickAddLoan),
                     onTap: () {
                       Navigator.pop(context);
 
@@ -203,7 +207,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Text(
-                      "GOOGLE SHEETS",
+                      AppLocalizations.of(context)!.googleSheets,
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.bold,
@@ -217,20 +221,19 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       Icons.login,
                       color: Colors.blue,
                     ),
-                    title: const Text("Google Sign In"),
+                    title: Text(AppLocalizations.of(context)!.googleSignIn),
                     onTap: () async {
                       Navigator.pop(context);
 
                       final success = await _googleSheetsService.signIn();
 
                       if (!mounted) return;
+                      final loc = AppLocalizations.of(context)!;
 
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
                           content: Text(
-                            success
-                                ? "Google Sign-In Successful"
-                                : "Google Sign-In Failed",
+                            success ? loc.signInSuccessful : loc.signInFailed,
                           ),
                         ),
                       );
@@ -241,16 +244,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       Icons.backup,
                       color: Colors.green,
                     ),
-                    title: const Text("Google Backup"),
+                    title: Text(AppLocalizations.of(context)!.googleBackup),
                     onTap: () async {
                       Navigator.pop(context);
+                      final loc = AppLocalizations.of(context)!;
 
                       if (!_googleSheetsService.isSignedIn()) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text(
-                              "Please sign in first",
-                            ),
+                          SnackBar(
+                            content: Text(loc.pleaseSignInFirst),
                           ),
                         );
 
@@ -258,10 +260,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       }
 
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text(
-                            "Backup Started...",
-                          ),
+                        SnackBar(
+                          content: Text(loc.backupStarted),
                         ),
                       );
 
@@ -276,14 +276,66 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
                             content: Text(
-                              success ? "Backup Completed" : "Backup Failed",
+                              success ? loc.backupCompleted : loc.backupFailed,
                             ),
                           ),
                         );
                       } catch (e) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text("Error: $e"),
+                            content: Text("${loc.error}: $e"),
+                          ),
+                        );
+                      }
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.cloud_download,
+                      color: Colors.blueAccent,
+                    ),
+                    title: Text(AppLocalizations.of(context)!.googleSync),
+                    onTap: () async {
+                      Navigator.pop(context);
+                      final loc = AppLocalizations.of(context)!;
+
+                      if (!_googleSheetsService.isSignedIn()) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(loc.pleaseSignInFirst),
+                          ),
+                        );
+
+                        return;
+                      }
+
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(loc.syncingFromSheets),
+                        ),
+                      );
+
+                      try {
+                        final success = await _syncManager.syncSheetsToLocal(
+                          GoogleSheetsConfig.spreadsheetId,
+                        );
+
+                        if (!mounted) return;
+
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              success ? loc.syncCompleted : loc.syncFailed,
+                            ),
+                            backgroundColor:
+                                success ? Colors.green : Colors.red,
+                          ),
+                        );
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                                "${AppLocalizations.of(context)!.error}: $e"),
                           ),
                         );
                       }
@@ -294,7 +346,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                       Icons.system_update,
                       color: Colors.blueAccent,
                     ),
-                    title: const Text("Check for Updates"),
+                    title: Text(AppLocalizations.of(context)!.checkForUpdates),
                     onTap: () async {
                       Navigator.pop(context);
 
@@ -303,6 +355,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         GoogleSheetsConfig.spreadsheetId,
                         manualCheck: true,
                       );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(
+                      Icons.language,
+                      color: Colors.purple,
+                    ),
+                    title: Text(AppLocalizations.of(context)!.language),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showLanguageDialog();
                     },
                   ),
                 ],
@@ -319,29 +382,71 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         selectedItemColor: Colors.green,
         unselectedItemColor: Colors.grey,
         selectedLabelStyle: const TextStyle(fontWeight: FontWeight.w600),
-        items: const [
+        items: [
           BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard_outlined),
-            activeIcon: Icon(Icons.dashboard),
-            label: "Dashboard",
+            icon: const Icon(Icons.dashboard_outlined),
+            activeIcon: const Icon(Icons.dashboard),
+            label: AppLocalizations.of(context)!.dashboard,
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.currency_rupee_outlined),
-            activeIcon: Icon(Icons.currency_rupee),
-            label: "Collections",
+            icon: const Icon(Icons.currency_rupee_outlined),
+            activeIcon: const Icon(Icons.currency_rupee),
+            label: AppLocalizations.of(context)!.collections,
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.people_outline),
-            activeIcon: Icon(Icons.people),
-            label: "Members",
+            icon: const Icon(Icons.people_outline),
+            activeIcon: const Icon(Icons.people),
+            label: AppLocalizations.of(context)!.members,
           ),
           BottomNavigationBarItem(
-            icon: Icon(Icons.warning_amber_outlined),
-            activeIcon: Icon(Icons.warning),
-            label: "Risk",
+            icon: const Icon(Icons.warning_amber_outlined),
+            activeIcon: const Icon(Icons.warning),
+            label: AppLocalizations.of(context)!.riskCustomers,
           ),
         ],
       ),
+    );
+  }
+
+  void _showLanguageDialog() {
+    final languageProvider =
+        Provider.of<LanguageProvider>(context, listen: false);
+    final loc = AppLocalizations.of(context)!;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: Text(loc.selectLanguage),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              RadioListTile<String>(
+                title: Text(loc.english),
+                value: 'en',
+                groupValue: languageProvider.languageCode,
+                onChanged: (value) {
+                  if (value != null && value == 'en') {
+                    languageProvider.setEnglish();
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+              RadioListTile<String>(
+                title: Text(loc.telugu),
+                value: 'te',
+                groupValue: languageProvider.languageCode,
+                onChanged: (value) {
+                  if (value != null && value == 'te') {
+                    languageProvider.setTelugu();
+                    Navigator.pop(context);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

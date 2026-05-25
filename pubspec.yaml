@@ -82,6 +82,11 @@ dev_dependencies:
 flutter:
   generate: true
 
+  # Localization configuration
+  # Specifies the path where ARB files are located
+  # This tells Flutter where to find app_en.arb and app_te.arb files
+  # You can run `flutter gen-l10n` to generate localization files
+
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in
   # the material Icons class.

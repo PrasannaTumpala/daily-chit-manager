@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/db/database_helper.dart';
+import '../../generated_localizations/app_localizations.dart';
 import '../customer/customer_detail_screen.dart';
 
 class RiskCustomersScreen extends StatefulWidget {
@@ -60,6 +61,7 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
   }
 
   Widget buildHeader() {
+    final loc = AppLocalizations.of(context)!;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 60, 20, 30),
@@ -83,20 +85,17 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
               child: const Icon(Icons.arrow_back, color: Colors.white),
             ),
           ),
-
           const SizedBox(width: 16),
-
-          const Expanded(
+          Expanded(
             child: Text(
-              "Risk Customers",
-              style: TextStyle(
+              loc.riskCustomers,
+              style: const TextStyle(
                 color: Colors.white,
                 fontSize: 30,
                 fontWeight: FontWeight.bold,
               ),
             ),
           ),
-
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
@@ -137,9 +136,7 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
               ),
             ),
           ),
-
           const SizedBox(width: 16),
-
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -151,16 +148,12 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-
                 const SizedBox(height: 4),
-
                 Text(
                   customer['area'] ?? '',
                   style: TextStyle(color: Colors.grey.shade600),
                 ),
-
                 const SizedBox(height: 4),
-
                 const Text(
                   "Multiple missed collections",
                   style: TextStyle(
@@ -172,7 +165,6 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
               ],
             ),
           ),
-
           InkWell(
             onTap: () async {
               await Navigator.push(
@@ -225,9 +217,7 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
                         ),
                       ),
                     ),
-
                   ...riskCustomers.map(buildRiskCard),
-
                   const SizedBox(height: 40),
                 ],
               ),
