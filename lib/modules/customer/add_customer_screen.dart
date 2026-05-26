@@ -5,7 +5,9 @@ import '../../config/google_sheets_config.dart';
 import '../../generated_localizations/app_localizations.dart';
 
 class AddCustomerScreen extends StatefulWidget {
-  const AddCustomerScreen({super.key});
+  final Map<String, dynamic>? customer;
+
+  const AddCustomerScreen({super.key, this.customer});
 
   @override
   State<AddCustomerScreen> createState() => _AddCustomerScreenState();
@@ -25,6 +27,50 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
   final TextEditingController addressController = TextEditingController();
 
   final TextEditingController notesController = TextEditingController();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.customer != null) {
+      _populateCustomerFields();
+    } else {
+      _loadNextRouteNumber();
+    }
+  }
+
+  void _populateCustomerFields() {
+    final customer = widget.customer!;
+    routeController.text = (customer['collection_order'] ?? '').toString();
+    nameController.text = customer['name'] ?? '';
+    mobileController.text = customer['phone'] ?? '';
+    areaController.text = customer['area'] ?? '';
+    addressController.text = customer['address'] ?? '';
+    notesController.text = customer['notes'] ?? '';
+  }
+
+  Future<void> _loadNextRouteNumber() async {
+    try {
+      final customers = await DatabaseHelper.instance.getCustomers();
+      int maxRouteNumber = 0;
+
+      for (var customer in customers) {
+        final routeNum = customer['collection_order'] as int?;
+        if (routeNum != null && routeNum > maxRouteNumber) {
+          maxRouteNumber = routeNum;
+        }
+      }
+
+      final nextRouteNumber = maxRouteNumber + 1;
+
+      if (mounted) {
+        setState(() {
+          routeController.text = nextRouteNumber.toString();
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading next route number: $e');
+    }
+  }
 
   @override
   void dispose() {
@@ -54,30 +100,51 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
       "risk_level": "NORMAL",
       "is_synced": 0,
       "collection_order": int.parse(routeController.text.trim()),
-      "created_at": now,
-      "updated_at": now,
     };
 
     try {
-      final customerId =
-          await DatabaseHelper.instance.insertCustomer(customerData);
+      if (widget.customer == null) {
+        customerData['created_at'] = now;
+        customerData['updated_at'] = now;
 
-      if (!mounted) return;
-      if (customerId != null) {
+        final customerId =
+            await DatabaseHelper.instance.insertCustomer(customerData);
+
+        if (!mounted) return;
+        if (customerId != null) {
+          Future.delayed(const Duration(milliseconds: 500), () {
+            AutomaticSyncService()
+                .syncCustomerToSheets(
+                    customerId, GoogleSheetsConfig.spreadsheetId)
+                .catchError((e) => debugPrint('Sync error: $e'));
+          });
+        }
+
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(loc.memberAddedSuccessfully)),
+        );
+      } else {
+        final customerId = widget.customer!['id'] as int;
+        await DatabaseHelper.instance
+            .updateCustomerFields(customerId, customerData);
+
         Future.delayed(const Duration(milliseconds: 500), () {
           AutomaticSyncService()
               .syncCustomerToSheets(
                   customerId, GoogleSheetsConfig.spreadsheetId)
               .catchError((e) => debugPrint('Sync error: $e'));
         });
+
+        if (!mounted) return;
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Member updated successfully')),
+        );
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(loc.memberAddedSuccessfully)),
-      );
-
+      if (!mounted) return;
       Navigator.pop(context, true);
     } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text("${loc.error}: $e")));
@@ -113,7 +180,7 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFFF5F6FA),
       appBar: AppBar(
-        title: Text(loc.addMember),
+        title: Text(widget.customer == null ? loc.addMember : 'Edit Member'),
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
         elevation: 0,
@@ -129,12 +196,16 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // ROUTE NUMBER
+                // ROUTE NUMBER (Auto-populated, read-only)
                 TextFormField(
                   controller: routeController,
                   keyboardType: TextInputType.number,
                   textInputAction: TextInputAction.next,
-                  decoration: inputDecoration(loc.routeNumber),
+                  readOnly: true,
+                  decoration: inputDecoration(loc.routeNumber).copyWith(
+                    fillColor: Colors.grey.shade100,
+                    helperText: 'Auto-assigned (read-only)',
+                  ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {
                       return loc.routeNumberRequired;
@@ -196,7 +267,14 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                   value:
                       areaController.text.isEmpty ? null : areaController.text,
                   decoration: inputDecoration(loc.area),
-                  items: ["Sai Nagar", "Kotturu", "Eluru"].map((area) {
+                  items: [
+                    "Sai Nagar",
+                    "Kotturu",
+                    "Indiramma Colony",
+                    "Siva Nagar",
+                    "Eluru",
+                    "Weekly"
+                  ].map((area) {
                     return DropdownMenuItem(value: area, child: Text(area));
                   }).toList(),
                   onChanged: (value) {
@@ -223,16 +301,6 @@ class _AddCustomerScreenState extends State<AddCustomerScreen> {
                 ),
 
                 const SizedBox(height: 24),
-
-                // NOTES
-                TextFormField(
-                  controller: notesController,
-                  maxLines: 3,
-                  textInputAction: TextInputAction.done,
-                  decoration: inputDecoration(loc.notesOptional),
-                ),
-
-                const SizedBox(height: 30),
 
                 SizedBox(
                   width: double.infinity,

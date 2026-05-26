@@ -39,17 +39,23 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
 
       bool isRisk = false;
 
+      String? reason;
       for (var loan in loans) {
-        final risk = await DatabaseHelper.instance.isRiskLoan(loan['id']);
+        final loanReason = await DatabaseHelper.instance.getLoanRiskReason(
+          loan['id'],
+        );
 
-        if (risk) {
+        if (loanReason != null) {
+          reason = loanReason;
           isRisk = true;
           break;
         }
       }
 
       if (isRisk) {
-        risky.add(customer);
+        final annotatedCustomer = Map<String, dynamic>.from(customer)
+          ..['risk_reason'] = reason;
+        risky.add(annotatedCustomer);
       }
     }
 
@@ -58,6 +64,19 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
 
       isLoading = false;
     });
+  }
+
+  String localizeRiskReason(String rawReason, AppLocalizations loc) {
+    switch (rawReason) {
+      case 'Missed 5 consecutive collection days':
+        return loc.missed5ConsecutiveCollectionDays;
+      case 'More than 15 unpaid days in the current month':
+        return loc.moreThan15UnpaidDaysCurrentMonth;
+      case 'Expected end date reached with pending amount':
+        return loc.expectedEndDateReachedWithPendingAmount;
+      default:
+        return rawReason;
+    }
   }
 
   Widget buildHeader() {
@@ -116,6 +135,7 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
   }
 
   Widget buildRiskCard(Map<String, dynamic> customer) {
+    final loc = AppLocalizations.of(context)!;
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       padding: const EdgeInsets.all(18),
@@ -154,9 +174,12 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
                   style: TextStyle(color: Colors.grey.shade600),
                 ),
                 const SizedBox(height: 4),
-                const Text(
-                  "Multiple missed collections",
-                  style: TextStyle(
+                Text(
+                  customer['risk_reason'] != null
+                      ? localizeRiskReason(
+                          customer['risk_reason'].toString(), loc)
+                      : loc.riskCustomerDetected,
+                  style: const TextStyle(
                     color: Colors.red,
                     fontWeight: FontWeight.bold,
                     fontSize: 12,
@@ -210,10 +233,10 @@ class _RiskCustomersScreenState extends State<RiskCustomersScreen> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(24),
                       ),
-                      child: const Center(
+                      child: Center(
                         child: Text(
-                          "No risk customers found",
-                          style: TextStyle(fontSize: 16),
+                          AppLocalizations.of(context)!.noRiskCustomersFound,
+                          style: const TextStyle(fontSize: 16),
                         ),
                       ),
                     ),

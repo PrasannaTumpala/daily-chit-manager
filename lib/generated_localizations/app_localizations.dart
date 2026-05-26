@@ -386,6 +386,120 @@ abstract class AppLocalizations {
   /// **'Amount'**
   String get amount;
 
+  /// No description provided for @totalAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Amount'**
+  String get totalAmount;
+
+  /// No description provided for @startDate.
+  ///
+  /// In en, this message translates to:
+  /// **'Start Date'**
+  String get startDate;
+
+  /// No description provided for @expectedEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected End'**
+  String get expectedEnd;
+
+  /// No description provided for @totalDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Total Days'**
+  String get totalDays;
+
+  /// No description provided for @daysPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'Days Paid'**
+  String get daysPaid;
+
+  /// No description provided for @pendingDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Pending Days'**
+  String get pendingDays;
+
+  /// No description provided for @daily.
+  ///
+  /// In en, this message translates to:
+  /// **'Daily'**
+  String get daily;
+
+  /// No description provided for @pay.
+  ///
+  /// In en, this message translates to:
+  /// **'PAY'**
+  String get pay;
+
+  /// No description provided for @notPaid.
+  ///
+  /// In en, this message translates to:
+  /// **'NOT PAID'**
+  String get notPaid;
+
+  /// No description provided for @todayCollection.
+  ///
+  /// In en, this message translates to:
+  /// **'Today\'s Collection - '**
+  String get todayCollection;
+
+  /// No description provided for @collectedTodayStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'COLLECTED TODAY'**
+  String get collectedTodayStatus;
+
+  /// No description provided for @notPaidTodayStatus.
+  ///
+  /// In en, this message translates to:
+  /// **'NOT PAID TODAY'**
+  String get notPaidTodayStatus;
+
+  /// No description provided for @amountHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Amount'**
+  String get amountHint;
+
+  /// No description provided for @enterValidAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter valid amount'**
+  String get enterValidAmount;
+
+  /// No description provided for @noRiskCustomersFound.
+  ///
+  /// In en, this message translates to:
+  /// **'No risk customers found'**
+  String get noRiskCustomersFound;
+
+  /// No description provided for @riskCustomerDetected.
+  ///
+  /// In en, this message translates to:
+  /// **'Risk customer detected'**
+  String get riskCustomerDetected;
+
+  /// No description provided for @missed5ConsecutiveCollectionDays.
+  ///
+  /// In en, this message translates to:
+  /// **'Missed 5 consecutive collection days'**
+  String get missed5ConsecutiveCollectionDays;
+
+  /// No description provided for @moreThan15UnpaidDaysCurrentMonth.
+  ///
+  /// In en, this message translates to:
+  /// **'More than 15 unpaid days in the current month'**
+  String get moreThan15UnpaidDaysCurrentMonth;
+
+  /// No description provided for @expectedEndDateReachedWithPendingAmount.
+  ///
+  /// In en, this message translates to:
+  /// **'Expected end date reached with pending amount'**
+  String get expectedEndDateReachedWithPendingAmount;
+
   /// No description provided for @date.
   ///
   /// In en, this message translates to:
@@ -475,6 +589,30 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Mark as Paid'**
   String get markAsPaid;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
+  /// No description provided for @paymentRecordedUndoIfMistaken.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment recorded - tap undo if mistaken'**
+  String get paymentRecordedUndoIfMistaken;
+
+  /// No description provided for @paymentUndoneSuccessfully.
+  ///
+  /// In en, this message translates to:
+  /// **'Payment undone successfully'**
+  String get paymentUndoneSuccessfully;
+
+  /// No description provided for @paymentUndoFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed to undo payment'**
+  String get paymentUndoFailed;
 
   /// No description provided for @areYouSure.
   ///
@@ -637,6 +775,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Add members to start collections.'**
   String get addMembersToStart;
+
+  /// No description provided for @previous.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get previous;
+
+  /// No description provided for @next.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get next;
+
+  /// No description provided for @sun.
+  ///
+  /// In en, this message translates to:
+  /// **'Sun'**
+  String get sun;
+
+  /// No description provided for @mon.
+  ///
+  /// In en, this message translates to:
+  /// **'Mon'**
+  String get mon;
+
+  /// No description provided for @tue.
+  ///
+  /// In en, this message translates to:
+  /// **'Tue'**
+  String get tue;
+
+  /// No description provided for @wed.
+  ///
+  /// In en, this message translates to:
+  /// **'Wed'**
+  String get wed;
+
+  /// No description provided for @thu.
+  ///
+  /// In en, this message translates to:
+  /// **'Thu'**
+  String get thu;
+
+  /// No description provided for @fri.
+  ///
+  /// In en, this message translates to:
+  /// **'Fri'**
+  String get fri;
+
+  /// No description provided for @sat.
+  ///
+  /// In en, this message translates to:
+  /// **'Sat'**
+  String get sat;
 }
 
 class _AppLocalizationsDelegate

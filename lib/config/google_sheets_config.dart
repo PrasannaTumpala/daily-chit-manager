@@ -16,11 +16,11 @@ class GoogleSheetsConfig {
   static const String loansSheet = 'Loans';
   static const String paymentsSheet = 'Payments';
   static const String appUpdateSheet = 'AppUpdate';
-  static const String collectionEntrySheet = 'CollectionEntry';
-  static const String paymentAllocationSheet = 'PaymentAllocation';
+  static const String collectionEntrySheet = 'CollectionEntries';
+  static const String paymentAllocationSheet = 'PaymentAllocations';
 
   /// Sync settings
-  static const bool autoSyncOnStartup = false;
+  static const bool autoSyncOnStartup = true;
   static const Duration syncInterval = Duration(hours: 1);
   static const bool enableAutomaticSync = true;
   static const Duration automaticSyncInterval = Duration(minutes: 5);

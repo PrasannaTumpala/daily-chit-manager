@@ -237,11 +237,63 @@ class GoogleSheetsService {
         range,
       );
 
-      return result.values;
+      return result.values ?? [];
     } catch (e) {
       debugPrint('Error reading from sheet ($_spreadsheetId:$sheetName): $e');
       return null;
     }
+  }
+
+  /// Ensure the given sheet exists in the spreadsheet
+  Future<bool> ensureSheetExists(String sheetName) async {
+    if (!isSignedIn()) {
+      debugPrint('ensureSheetExists: user not signed in');
+      return false;
+    }
+
+    if (!_apiInitialized) await _initializeApi();
+    if (!_apiInitialized) return false;
+
+    try {
+      final spreadsheet = await _sheetsApi.spreadsheets.get(_spreadsheetId);
+      final existingSheets = spreadsheet.sheets
+              ?.map((sheet) => sheet.properties?.title)
+              .whereType<String>()
+              .toList() ??
+          [];
+
+      if (existingSheets.contains(sheetName)) {
+        return true;
+      }
+
+      final request = sheets.BatchUpdateSpreadsheetRequest(
+        requests: [
+          sheets.Request(
+            addSheet: sheets.AddSheetRequest(
+              properties: sheets.SheetProperties(title: sheetName),
+            ),
+          ),
+        ],
+      );
+
+      await _sheetsApi.spreadsheets.batchUpdate(request, _spreadsheetId);
+      return true;
+    } catch (e) {
+      debugPrint(
+          'Error ensuring sheet exists ($_spreadsheetId:$sheetName): $e');
+      return false;
+    }
+  }
+
+  /// Ensure multiple sheets exist in the spreadsheet
+  Future<bool> ensureSheetsExist(List<String> sheetNames) async {
+    for (final sheetName in sheetNames) {
+      final ok = await ensureSheetExists(sheetName);
+      if (!ok) {
+        return false;
+      }
+    }
+    return true;
   }
 
   /// Clear sheet

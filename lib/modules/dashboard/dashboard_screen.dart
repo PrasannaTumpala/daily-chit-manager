@@ -22,6 +22,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   int totalLoans = 0;
 
+  int closedLoans = 0;
+
   int riskCustomers = 0;
 
   double todayCollected = 0;
@@ -84,6 +86,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     final activeLoans =
         loans.where((loan) => loan['status'] == 'ACTIVE').toList();
+
+    final closedLoanCount =
+        loans.where((loan) => loan['status'] == 'CLOSED').length;
 
     double todayCollectedAmount = 0;
 
@@ -161,6 +166,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
       activeCustomers = activeMembers;
 
       totalLoans = activeLoans.length;
+
+      closedLoans = closedLoanCount;
 
       riskCustomers = risk;
 
@@ -243,6 +250,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         borderRadius: BorderRadius.circular(24),
       ),
       child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Expanded(
             child: buildInfoItem(
@@ -259,20 +267,39 @@ class _DashboardScreenState extends State<DashboardScreen> {
             ),
           ),
           Expanded(
-            child:
-                buildInfoItem(loc.loans, totalLoans.toString(), Colors.orange),
+            child: buildInfoItem(
+              loc.loans,
+              totalLoans.toString(),
+              Colors.orange,
+            ),
           ),
           Expanded(
             child: buildInfoItem(
-                loc.riskCustomers, riskCustomers.toString(), Colors.red),
+              'Closed',
+              closedLoans.toString(),
+              Colors.grey,
+              onTap: showClosedLoans,
+            ),
+          ),
+          Expanded(
+            child: buildInfoItem(
+              'Risk',
+              riskCustomers.toString(),
+              Colors.red,
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget buildInfoItem(String title, String value, Color color) {
-    return Column(
+  Widget buildInfoItem(
+    String title,
+    String value,
+    Color color, {
+    VoidCallback? onTap,
+  }) {
+    Widget child = Column(
       children: [
         Text(
           value,
@@ -288,6 +315,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
           style: TextStyle(color: Colors.grey.shade600, fontSize: 11),
         ),
       ],
+    );
+
+    if (onTap == null) return child;
+
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: child,
     );
   }
 
@@ -313,50 +348,53 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget buildDateSelector() {
     final loc = AppLocalizations.of(context)!;
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            Icons.calendar_month,
-            color: Colors.green.shade700,
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "${selectedDate.day}/${selectedDate.month}/${selectedDate.year}",
-                  style: const TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  loc.showingDashboardStatistics,
-                  style: TextStyle(
-                    color: Colors.grey.shade600,
-                    fontSize: 12,
-                  ),
-                ),
-              ],
+    return InkWell(
+      onTap: pickDate,
+      borderRadius: BorderRadius.circular(24),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.calendar_month,
+              color: Colors.green.shade700,
             ),
-          ),
-          ElevatedButton(
-            onPressed: pickDate,
-            style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.green.shade700,
-              foregroundColor: Colors.white,
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    "${selectedDate.day}/${selectedDate.month}/${selectedDate.year}",
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    loc.showingDashboardStatistics,
+                    style: TextStyle(
+                      color: Colors.grey.shade600,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
             ),
-            child: Text(loc.save),
-          ),
-        ],
+            Text(
+              loc.selectDate,
+              style: TextStyle(
+                color: Colors.green.shade700,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -581,6 +619,92 @@ class _DashboardScreenState extends State<DashboardScreen> {
                                       fontWeight: FontWeight.bold,
                                       fontSize: 16,
                                     ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  void showClosedLoans() async {
+    final db = await DatabaseHelper.instance.database;
+
+    final loans = await db.rawQuery(
+      '''
+  SELECT
+    l.*, c.name as customer_name
+  FROM loan l
+  INNER JOIN customer c ON l.customer_id = c.id
+  WHERE l.status = 'CLOSED'
+  ORDER BY l.updated_at DESC
+''',
+    );
+
+    showDialog(
+      context: context,
+      builder: (_) {
+        return Dialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Container(
+            padding: const EdgeInsets.all(20),
+            constraints: const BoxConstraints(maxHeight: 600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Closed Loans',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(height: 20),
+                Expanded(
+                  child: loans.isEmpty
+                      ? Center(
+                          child:
+                              Text(AppLocalizations.of(context)!.noDataFound))
+                      : ListView.builder(
+                          itemCount: loans.length,
+                          itemBuilder: (context, index) {
+                            final loan = loans[index];
+                            final remaining = (loan['remaining_amount'] as num?)
+                                    ?.toDouble() ??
+                                0;
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 12),
+                              padding: const EdgeInsets.all(16),
+                              decoration: BoxDecoration(
+                                color: Colors.grey.shade100,
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    loan['customer_name'].toString(),
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.bold,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Loan ID: ${loan['id']} • ${loan['loan_type']}',
+                                  ),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    'Principal: ₹${(loan['principal_amount'] as num).toInt()} • Remaining: ₹${remaining.toInt()}',
                                   ),
                                 ],
                               ),

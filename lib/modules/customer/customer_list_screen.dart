@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/db/database_helper.dart';
+import '../../config/google_sheets_config.dart';
+import '../../core/sync/pull_sync_service.dart';
 import '../../generated_localizations/app_localizations.dart';
+import '../../core/utils/telugu_transliterate.dart';
 import 'add_customer_screen.dart';
 import 'customer_detail_screen.dart';
 
@@ -15,6 +18,7 @@ class CustomerListScreen extends StatefulWidget {
 
 class _CustomerListScreenState extends State<CustomerListScreen> {
   final TextEditingController searchController = TextEditingController();
+  late ScrollController _scrollController;
 
   List<Map<String, dynamic>> customers = [];
 
@@ -26,17 +30,35 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
   int activeMembers = 0;
 
+  bool isReordering = false;
+
   @override
   void initState() {
     super.initState();
-
+    _scrollController = ScrollController();
     loadCustomers();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    searchController.dispose();
+    super.dispose();
   }
 
   Future<void> loadCustomers() async {
     setState(() {
       isLoading = true;
     });
+
+    // Pull sync from Google Sheets to ensure deletions are reflected
+    try {
+      await PullSyncService()
+          .syncCustomersFromSheets(GoogleSheetsConfig.spreadsheetId);
+    } catch (e) {
+      debugPrint('Error pulling data from Google Sheets: $e');
+      // Continue loading from local DB even if sync fails
+    }
 
     final data = await DatabaseHelper.instance.getRouteCustomers();
 
@@ -69,20 +91,30 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
     if (value.trim().isEmpty) {
       filteredCustomers = customers;
     } else {
+      // Transliterate and normalize search value for case-insensitive comparison
+      final searchNorm = TeluguTransliterate.normalize(value.trim());
+      
       filteredCustomers = customers.where((customer) {
-        final name = customer['name'].toString().toLowerCase();
+        final name = customer['name'].toString();
+        final phone = customer['phone'].toString();
+        final area = customer['area'].toString();
 
-        final phone = customer['phone'].toString().toLowerCase();
+        // Transliterate name, phone, and area for comparison
+        final nameNorm = TeluguTransliterate.normalize(name);
+        final phoneNorm = phone.toLowerCase();
+        final areaNorm = TeluguTransliterate.normalize(area);
 
-        final area = customer['area'].toString().toLowerCase();
-
-        return name.contains(value.toLowerCase()) ||
-            phone.contains(value.toLowerCase()) ||
-            area.contains(value.toLowerCase());
+        return nameNorm.contains(searchNorm) ||
+            phoneNorm.contains(searchNorm) ||
+            areaNorm.contains(searchNorm);
       }).toList();
     }
 
     setState(() {});
+    // Reset scroll to top on search
+    if (_scrollController.hasClients) {
+      _scrollController.jumpTo(0);
+    }
   }
 
   Future<void> makeCall(String phone) async {
@@ -90,6 +122,41 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
 
     if (await canLaunchUrl(uri)) {
       await launchUrl(uri);
+    }
+  }
+
+  Future<void> onReorderCallback(int oldIndex, int newIndex) async {
+    setState(() {
+      isReordering = true;
+    });
+
+    try {
+      // Adjust for the fact that when you remove an item at oldIndex,
+      // the item at newIndex shifts by 1 if newIndex > oldIndex
+      if (newIndex > oldIndex) {
+        newIndex -= 1;
+      }
+
+      // Work on a modifiable copy (the source list may be read-only)
+      final tempList = List<Map<String, dynamic>>.from(filteredCustomers);
+
+      final item = tempList.removeAt(oldIndex);
+      tempList.insert(newIndex, item);
+
+      // Update collection_order for all filtered customers using the modifiable list
+      await DatabaseHelper.instance.updateCollectionOrders(tempList);
+
+      // Reload all customers to maintain consistency
+      await loadCustomers();
+    } catch (e) {
+      debugPrint('Error reordering: $e');
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Error reordering members: $e')),
+      );
+    } finally {
+      setState(() {
+        isReordering = false;
+      });
     }
   }
 
@@ -188,6 +255,22 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   borderSide: BorderSide.none,
                 ),
               ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () async {
+              // Sync with Google Sheets
+              await loadCustomers();
+            },
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+              decoration: BoxDecoration(
+                color: Colors.blue.shade700,
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: Icon(Icons.refresh, color: Colors.white, size: 20),
             ),
           ),
           const SizedBox(width: 10),
@@ -305,7 +388,9 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   radius: 26,
                   backgroundColor: Colors.green.shade100,
                   child: Text(
-                    "${customer['collection_order']}",
+                    customer['collection_order'] != null
+                        ? customer['collection_order'].toString()
+                        : '--',
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 18,
@@ -455,18 +540,44 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                   ),
                   const SizedBox(height: 18),
                   buildTopActions(),
+                  if (isReordering)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      child: SizedBox(
+                        height: 4,
+                        child: LinearProgressIndicator(
+                          backgroundColor: Colors.grey.shade200,
+                          valueColor: AlwaysStoppedAnimation(
+                            Colors.green.shade700,
+                          ),
+                        ),
+                      ),
+                    ),
                   const SizedBox(height: 10),
                   Expanded(
                     child: filteredCustomers.isEmpty
                         ? buildEmptyState()
-                        : ListView.builder(
-                            physics: const BouncingScrollPhysics(),
-                            itemCount: filteredCustomers.length,
-                            itemBuilder: (context, index) {
-                              return buildCustomerCard(
-                                filteredCustomers[index],
-                              );
-                            },
+                        : ReorderableListView(
+                            scrollController: _scrollController,
+                            physics: const AlwaysScrollableScrollPhysics(
+                              parent: ClampingScrollPhysics(),
+                            ),
+                            onReorder: (oldIndex, newIndex) =>
+                                onReorderCallback(oldIndex, newIndex),
+                            children: [
+                              for (int index = 0;
+                                  index < filteredCustomers.length;
+                                  index++)
+                                Container(
+                                  key: ValueKey(
+                                    '${filteredCustomers[index]['id']}_${filteredCustomers[index]['collection_order']}',
+                                  ),
+                                  child: buildCustomerCard(
+                                    filteredCustomers[index],
+                                  ),
+                                ),
+                            ],
+                            footer: SizedBox(height: 16),
                           ),
                   ),
                 ],

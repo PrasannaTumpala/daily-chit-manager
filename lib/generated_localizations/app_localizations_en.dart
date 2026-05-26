@@ -153,6 +153,66 @@ class AppLocalizationsEn extends AppLocalizations {
   String get amount => 'Amount';
 
   @override
+  String get totalAmount => 'Total Amount';
+
+  @override
+  String get startDate => 'Start Date';
+
+  @override
+  String get expectedEnd => 'Expected End';
+
+  @override
+  String get totalDays => 'Total Days';
+
+  @override
+  String get daysPaid => 'Days Paid';
+
+  @override
+  String get pendingDays => 'Pending Days';
+
+  @override
+  String get daily => 'Daily';
+
+  @override
+  String get pay => 'PAY';
+
+  @override
+  String get notPaid => 'NOT PAID';
+
+  @override
+  String get todayCollection => 'Today\'s Collection - ';
+
+  @override
+  String get collectedTodayStatus => 'COLLECTED TODAY';
+
+  @override
+  String get notPaidTodayStatus => 'NOT PAID TODAY';
+
+  @override
+  String get amountHint => 'Amount';
+
+  @override
+  String get enterValidAmount => 'Enter valid amount';
+
+  @override
+  String get noRiskCustomersFound => 'No risk customers found';
+
+  @override
+  String get riskCustomerDetected => 'Risk customer detected';
+
+  @override
+  String get missed5ConsecutiveCollectionDays =>
+      'Missed 5 consecutive collection days';
+
+  @override
+  String get moreThan15UnpaidDaysCurrentMonth =>
+      'More than 15 unpaid days in the current month';
+
+  @override
+  String get expectedEndDateReachedWithPendingAmount =>
+      'Expected end date reached with pending amount';
+
+  @override
   String get date => 'Date';
 
   @override
@@ -196,6 +256,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get markAsPaid => 'Mark as Paid';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get paymentRecordedUndoIfMistaken =>
+      'Payment recorded - tap undo if mistaken';
+
+  @override
+  String get paymentUndoneSuccessfully => 'Payment undone successfully';
+
+  @override
+  String get paymentUndoFailed => 'Failed to undo payment';
 
   @override
   String get areYouSure => 'Are you sure?';
@@ -277,4 +350,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get addMembersToStart => 'Add members to start collections.';
+
+  @override
+  String get previous => 'Previous';
+
+  @override
+  String get next => 'Next';
+
+  @override
+  String get sun => 'Sun';
+
+  @override
+  String get mon => 'Mon';
+
+  @override
+  String get tue => 'Tue';
+
+  @override
+  String get wed => 'Wed';
+
+  @override
+  String get thu => 'Thu';
+
+  @override
+  String get fri => 'Fri';
+
+  @override
+  String get sat => 'Sat';
 }

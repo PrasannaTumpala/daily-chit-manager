@@ -19,7 +19,27 @@ class AutomaticSyncService {
 
   factory AutomaticSyncService() => _instance;
 
-  AutomaticSyncService._internal();
+  AutomaticSyncService._internal() {
+    _startConnectivityListener();
+  }
+
+  // Listen to connectivity changes and attempt to flush queue when online
+  void _startConnectivityListener() {
+    _connectivity.onConnectivityChanged.listen((result) async {
+      try {
+        if (result != ConnectivityResult.none) {
+          // Try to initialize sheets service with configured spreadsheet id
+          await _sheetsService.initialize(GoogleSheetsConfig.spreadsheetId);
+
+          if (_sheetsService.isSignedIn()) {
+            await _processQueue();
+          }
+        }
+      } catch (e) {
+        debugPrint('Error processing sync queue on connectivity change: $e');
+      }
+    });
+  }
 
   Future<bool> hasInternetConnection() async {
     try {
@@ -33,8 +53,14 @@ class AutomaticSyncService {
 
   Future<bool> syncCustomerToSheets(
       int customerId, String spreadsheetId) async {
-    if (!await hasInternetConnection()) return false;
-    if (!_sheetsService.isSignedIn()) return false;
+    final online = await hasInternetConnection();
+    final signedIn = _sheetsService.isSignedIn();
+
+    if (!online || !signedIn) {
+      await _dbHelper.enqueueSync('customer', customerId, 'upsert');
+      debugPrint('Customer $customerId enqueued for sync');
+      return true;
+    }
 
     try {
       await _sheetsService.initialize(spreadsheetId);
@@ -55,12 +81,17 @@ class AutomaticSyncService {
       final customerRowIndex = existingRows.indexWhere((row) =>
           row.isNotEmpty && row.first.toString() == customerId.toString());
 
+      // Keep existing header structure in sheets; try to preserve collection order if header present
+      final header = headerRow.map((h) => h?.toString().toLowerCase()).toList();
+
       final newRow = [
         customer['id'] ?? '',
         customer['name'] ?? '',
         customer['phone'] ?? '',
         customer['area'] ?? '',
         customer['address'] ?? '',
+        // If sheet already includes collection order column, place value there; otherwise keep blank slot for compatibility
+        customer['collection_order'] ?? '',
         customer['aadhaar_number'] ?? '',
         customer['risk_level'] ?? '',
         customer['created_at'] ?? '',
@@ -85,8 +116,14 @@ class AutomaticSyncService {
   }
 
   Future<bool> syncLoanToSheets(int loanId, String spreadsheetId) async {
-    if (!await hasInternetConnection()) return false;
-    if (!_sheetsService.isSignedIn()) return false;
+    final online = await hasInternetConnection();
+    final signedIn = _sheetsService.isSignedIn();
+
+    if (!online || !signedIn) {
+      await _dbHelper.enqueueSync('loan', loanId, 'upsert');
+      debugPrint('Loan $loanId enqueued for sync');
+      return true;
+    }
 
     try {
       await _sheetsService.initialize(spreadsheetId);
@@ -141,8 +178,14 @@ class AutomaticSyncService {
   }
 
   Future<bool> syncPaymentToSheets(int paymentId, String spreadsheetId) async {
-    if (!await hasInternetConnection()) return false;
-    if (!_sheetsService.isSignedIn()) return false;
+    final online = await hasInternetConnection();
+    final signedIn = _sheetsService.isSignedIn();
+
+    if (!online || !signedIn) {
+      await _dbHelper.enqueueSync('payment', paymentId, 'upsert');
+      debugPrint('Payment $paymentId enqueued for sync');
+      return true;
+    }
 
     try {
       await _sheetsService.initialize(spreadsheetId);
@@ -170,7 +213,14 @@ class AutomaticSyncService {
         payment['created_at'] ?? '',
       ];
 
-      existingRows.add(newRow);
+      final paymentRowIndex = existingRows.indexWhere((row) =>
+          row.isNotEmpty && row.first.toString() == paymentId.toString());
+
+      if (paymentRowIndex != -1) {
+        existingRows[paymentRowIndex] = newRow;
+      } else {
+        existingRows.add(newRow);
+      }
 
       final allRows = [headerRow, ...existingRows];
       await _sheetsService.writeToSheet('Payments', allRows);
@@ -184,7 +234,229 @@ class AutomaticSyncService {
     }
   }
 
+  /// Delete payment from Google Sheets
+  Future<bool> deletePaymentFromSheets(
+      int paymentId, String spreadsheetId) async {
+    final online = await hasInternetConnection();
+    final signedIn = _sheetsService.isSignedIn();
+
+    if (!online || !signedIn) {
+      await _dbHelper.enqueueSync('payment', paymentId, 'delete');
+      debugPrint('Payment $paymentId delete enqueued for sync');
+      return true;
+    }
+
+    try {
+      await _sheetsService.initialize(spreadsheetId);
+      final sheetData = await _sheetsService.readFromSheet('Payments');
+      if (sheetData == null || sheetData.isEmpty) return false;
+
+      final headerRow = sheetData.first;
+      final existingRows = sheetData.skip(1).toList();
+
+      // Remove the payment with matching ID (first column)
+      existingRows.removeWhere((row) =>
+          row.isNotEmpty && row.first.toString() == paymentId.toString());
+
+      final allRows = [headerRow, ...existingRows];
+      await _sheetsService.writeToSheet('Payments', allRows);
+
+      debugPrint('Payment $paymentId deleted from sheets');
+      return true;
+    } catch (e) {
+      debugPrint('Error deleting payment from sheets: $e');
+      return false;
+    }
+  }
+
   DateTime? getLastCustomersSyncTime() => _lastCustomersSyncTime;
   DateTime? getLastLoansSyncTime() => _lastLoansSyncTime;
   DateTime? getLastPaymentsSyncTime() => _lastPaymentsSyncTime;
+
+  Future<int> getPendingSyncCount() async {
+    return await _dbHelper.getPendingSyncCount();
+  }
+
+  Future<void> processPendingSyncs() async {
+    await _processQueue();
+  }
+
+  /// Sync a collection entry to Google Sheets
+  Future<bool> syncCollectionEntryToSheets(
+      int collectionEntryId, String spreadsheetId) async {
+    final online = await hasInternetConnection();
+    final signedIn = _sheetsService.isSignedIn();
+
+    if (!online || !signedIn) {
+      await _dbHelper.enqueueSync(
+          'collection_entry', collectionEntryId, 'upsert');
+      debugPrint('Collection entry $collectionEntryId enqueued for sync');
+      return true;
+    }
+
+    try {
+      await _sheetsService.initialize(spreadsheetId);
+      final collectionEntries = await _dbHelper.getCollectionEntries();
+      final entry = collectionEntries.firstWhere(
+        (e) => e['id'] == collectionEntryId,
+        orElse: () => <String, dynamic>{},
+      );
+
+      if (entry.isEmpty) return false;
+
+      final sheetData = await _sheetsService
+          .readFromSheet(GoogleSheetsConfig.collectionEntrySheet);
+      if (sheetData == null || sheetData.isEmpty) return false;
+
+      final headerRow = sheetData.first;
+      final existingRows = sheetData.skip(1).toList();
+
+      final newRow = [
+        entry['id'] ?? '',
+        entry['loan_id'] ?? '',
+        entry['collection_date'] ?? '',
+        entry['status'] ?? '',
+        entry['amount_collected'] ?? '',
+        entry['created_at'] ?? '',
+      ];
+
+      final entryRowIndex = existingRows.indexWhere((row) =>
+          row.isNotEmpty &&
+          row.first.toString() == collectionEntryId.toString());
+
+      if (entryRowIndex != -1) {
+        existingRows[entryRowIndex] = newRow;
+      } else {
+        existingRows.add(newRow);
+      }
+
+      final allRows = [headerRow, ...existingRows];
+      await _sheetsService.writeToSheet(
+          GoogleSheetsConfig.collectionEntrySheet, allRows);
+
+      debugPrint('Collection Entry $collectionEntryId synced to sheets');
+      return true;
+    } catch (e) {
+      debugPrint('Error syncing collection entry: $e');
+      return false;
+    }
+  }
+
+  /// Sync a payment allocation to Google Sheets
+  Future<bool> syncPaymentAllocationToSheets(
+      int allocationId, String spreadsheetId) async {
+    final online = await hasInternetConnection();
+    final signedIn = _sheetsService.isSignedIn();
+
+    if (!online || !signedIn) {
+      await _dbHelper.enqueueSync('payment_allocation', allocationId, 'upsert');
+      debugPrint('Payment allocation $allocationId enqueued for sync');
+      return true;
+    }
+
+    try {
+      await _sheetsService.initialize(spreadsheetId);
+      final allocations = await _dbHelper.getPaymentAllocations();
+      final allocation = allocations.firstWhere(
+        (a) => a['id'] == allocationId,
+        orElse: () => <String, dynamic>{},
+      );
+
+      if (allocation.isEmpty) return false;
+
+      final sheetData = await _sheetsService
+          .readFromSheet(GoogleSheetsConfig.paymentAllocationSheet);
+      if (sheetData == null || sheetData.isEmpty) return false;
+
+      final headerRow = sheetData.first;
+      final existingRows = sheetData.skip(1).toList();
+
+      final newRow = [
+        allocation['id'] ?? '',
+        allocation['loan_id'] ?? '',
+        allocation['payment_id'] ?? '',
+        allocation['allocated_date'] ?? '',
+        allocation['allocated_amount'] ?? '',
+        allocation['created_at'] ?? '',
+      ];
+
+      final allocationRowIndex = existingRows.indexWhere((row) =>
+          row.isNotEmpty && row.first.toString() == allocationId.toString());
+
+      if (allocationRowIndex != -1) {
+        existingRows[allocationRowIndex] = newRow;
+      } else {
+        existingRows.add(newRow);
+      }
+
+      final allRows = [headerRow, ...existingRows];
+      await _sheetsService.writeToSheet(
+          GoogleSheetsConfig.paymentAllocationSheet, allRows);
+
+      debugPrint('Payment Allocation $allocationId synced to sheets');
+      return true;
+    } catch (e) {
+      debugPrint('Error syncing payment allocation: $e');
+      return false;
+    }
+  }
+
+  /// Process pending sync queue entries
+  Future<void> _processQueue() async {
+    try {
+      final pending = await _dbHelper.getPendingSyncs();
+
+      for (var entry in pending) {
+        final id = entry['id'] as int;
+        final table = (entry['table_name'] as String).toLowerCase();
+        final recordId = entry['record_id'] as int;
+        final action = (entry['action'] as String).toLowerCase();
+
+        bool ok = false;
+
+        try {
+          switch (table) {
+            case 'payment':
+              if (action == 'delete') {
+                ok = await deletePaymentFromSheets(
+                    recordId, GoogleSheetsConfig.spreadsheetId);
+              } else {
+                ok = await syncPaymentToSheets(
+                    recordId, GoogleSheetsConfig.spreadsheetId);
+              }
+              break;
+            case 'collection_entry':
+              ok = await syncCollectionEntryToSheets(
+                  recordId, GoogleSheetsConfig.spreadsheetId);
+              break;
+            case 'payment_allocation':
+              ok = await syncPaymentAllocationToSheets(
+                  recordId, GoogleSheetsConfig.spreadsheetId);
+              break;
+            case 'customer':
+              ok = await syncCustomerToSheets(
+                  recordId, GoogleSheetsConfig.spreadsheetId);
+              break;
+            case 'loan':
+              ok = await syncLoanToSheets(
+                  recordId, GoogleSheetsConfig.spreadsheetId);
+              break;
+            default:
+              debugPrint('Unknown sync queue table: $table');
+              ok = true; // drop unknown entries
+          }
+        } catch (e) {
+          debugPrint('Error syncing queued entry $id: $e');
+          ok = false;
+        }
+
+        if (ok) {
+          await _dbHelper.removeSyncQueueEntry(id);
+          debugPrint('Removed sync queue entry $id for $table:$recordId');
+        }
+      }
+    } catch (e) {
+      debugPrint('Error processing sync queue: $e');
+    }
+  }
 }

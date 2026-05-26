@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/services/google_sheets_service.dart';
+import '../../core/sync/automatic_sync_service.dart';
 import '../../core/sync/sync_manager.dart';
 
 /// Google Sheets Integration Widget
@@ -22,17 +23,21 @@ class GoogleSheetsIntegration extends StatefulWidget {
 class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
   late GoogleSheetsService _sheetsService;
   late SyncManager _syncManager;
+  late AutomaticSyncService _automaticSyncService;
 
   bool _isSignedIn = false;
   bool _isSyncing = false;
   String _statusMessage = 'Not signed in';
+  int _pendingSyncCount = 0;
 
   @override
   void initState() {
     super.initState();
     _sheetsService = GoogleSheetsService();
     _syncManager = SyncManager();
+    _automaticSyncService = AutomaticSyncService();
     _checkSignInStatus();
+    _updatePendingSyncCount();
   }
 
   Future<void> _checkSignInStatus() async {
@@ -55,6 +60,8 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
           ? 'Signed in as: ${_sheetsService.getUserEmail()}'
           : 'Sign in failed';
     });
+
+    _updatePendingSyncCount();
   }
 
   Future<void> _handleSignOut() async {
@@ -94,17 +101,22 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
     }
 
     final success = await _syncManager.syncLocalToSheets(widget.spreadsheetId);
+    final errorMsg = _syncManager.getLastSyncError();
 
     setState(() {
       _isSyncing = false;
-      _statusMessage = success ? _syncManager.getSyncStatus() : 'Sync failed';
+      _statusMessage =
+          success ? _syncManager.getSyncStatus() : (errorMsg ?? 'Sync failed');
     });
+
+    _updatePendingSyncCount();
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content:
-              Text(success ? 'Sync completed successfully' : 'Sync failed'),
+          content: Text(success
+              ? 'Sync completed successfully'
+              : (errorMsg != null ? 'Sync failed: $errorMsg' : 'Sync failed')),
           backgroundColor: success ? Colors.green : Colors.red,
         ),
       );
@@ -142,22 +154,81 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
     }
 
     final success = await _syncManager.syncSheetsToLocal(widget.spreadsheetId);
+    final errorMsg = _syncManager.getLastSyncError();
 
     setState(() {
       _isSyncing = false;
-      _statusMessage = success ? 'Pull from Sheets completed' : 'Pull failed';
+      _statusMessage =
+          success ? 'Pull from Sheets completed' : (errorMsg ?? 'Pull failed');
     });
+
+    _updatePendingSyncCount();
 
     if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(success ? 'Data pulled successfully' : 'Pull failed'),
+          content: Text(success
+              ? 'Data pulled successfully'
+              : (errorMsg != null ? 'Pull failed: $errorMsg' : 'Pull failed')),
           backgroundColor: success ? Colors.green : Colors.red,
         ),
       );
     }
 
     widget.onSyncComplete?.call();
+  }
+
+  Future<void> _handleRefresh() async {
+    if (!_isSignedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Please sign in to refresh sync status')),
+      );
+      await _updatePendingSyncCount();
+      return;
+    }
+
+    setState(() {
+      _isSyncing = true;
+      _statusMessage = 'Refreshing sync status...';
+    });
+
+    final hasInternet = await _syncManager.hasInternetConnection();
+    if (hasInternet) {
+      await _automaticSyncService.processPendingSyncs();
+    }
+
+    await _updatePendingSyncCount();
+
+    setState(() {
+      _isSyncing = false;
+      _statusMessage = hasInternet
+          ? _syncManager.getSyncStatus()
+          : 'Offline: refresh completed';
+    });
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(hasInternet
+              ? 'Refresh completed'
+              : 'Offline: pending count refreshed'),
+          backgroundColor: hasInternet ? Colors.green : Colors.orange,
+        ),
+      );
+    }
+  }
+
+  Future<void> _updatePendingSyncCount() async {
+    try {
+      final count = await _automaticSyncService.getPendingSyncCount();
+      if (mounted) {
+        setState(() {
+          _pendingSyncCount = count;
+        });
+      }
+    } catch (e) {
+      debugPrint('Failed to update pending sync count: $e');
+    }
   }
 
   @override
@@ -211,6 +282,17 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
                       style: TextStyle(
                         fontSize: 12,
                         color: Colors.grey.shade600,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Pending uploads: $_pendingSyncCount',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _pendingSyncCount > 0
+                            ? Colors.red.shade700
+                            : Colors.green.shade700,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
@@ -284,6 +366,18 @@ class _GoogleSheetsIntegrationState extends State<GoogleSheetsIntegration> {
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.blue,
                         foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: _handleRefresh,
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Refresh Pending Syncs'),
+                      style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 12),
                       ),
                     ),

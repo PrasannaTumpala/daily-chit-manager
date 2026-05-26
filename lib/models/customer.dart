@@ -13,6 +13,8 @@ class Customer {
 
   final int isSynced;
 
+  final int? collectionOrder;
+
   final String createdAt;
 
   final String updatedAt;
@@ -25,6 +27,7 @@ class Customer {
     this.aadhaarNumber,
     this.riskLevel,
     this.isSynced = 0,
+    this.collectionOrder,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -38,6 +41,7 @@ class Customer {
       'aadhaar_number': aadhaarNumber,
       'risk_level': riskLevel,
       'is_synced': isSynced,
+      'collection_order': collectionOrder,
       'created_at': createdAt,
       'updated_at': updatedAt,
     };
@@ -52,6 +56,7 @@ class Customer {
       aadhaarNumber: map['aadhaar_number'],
       riskLevel: map['risk_level'],
       isSynced: map['is_synced'],
+      collectionOrder: map['collection_order'],
       createdAt: map['created_at'],
       updatedAt: map['updated_at'],
     );

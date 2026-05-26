@@ -153,6 +153,66 @@ class AppLocalizationsTe extends AppLocalizations {
   String get amount => 'మొత్తం';
 
   @override
+  String get totalAmount => 'మొత్తం మొత్తం';
+
+  @override
+  String get startDate => 'ప్రారంభ తేదీ';
+
+  @override
+  String get expectedEnd => 'అంచనా ముగింపు';
+
+  @override
+  String get totalDays => 'మొత్తం రోజులు';
+
+  @override
+  String get daysPaid => 'చెల్లించిన రోజులు';
+
+  @override
+  String get pendingDays => 'బాకీ రోజులు';
+
+  @override
+  String get daily => 'దినసరి';
+
+  @override
+  String get pay => 'చెల్లించండి';
+
+  @override
+  String get notPaid => 'చెల్లించని';
+
+  @override
+  String get todayCollection => 'ఈరోజు సేకరణ - ';
+
+  @override
+  String get collectedTodayStatus => 'ఈ రోజు సేకరించినది';
+
+  @override
+  String get notPaidTodayStatus => 'ఈ రోజు చెల్లించలేదు';
+
+  @override
+  String get amountHint => 'మొత్తం';
+
+  @override
+  String get enterValidAmount => 'చెల్లుబాటు అయ్యే మొత్తం ఇవ్వండి';
+
+  @override
+  String get noRiskCustomersFound => 'ఝుమ్మ కస్టమర్‌లు లేవు';
+
+  @override
+  String get riskCustomerDetected => 'ఝుమ్మ కస్టమర్ గుర్తించబడింది';
+
+  @override
+  String get missed5ConsecutiveCollectionDays =>
+      '5 వరుస చెల్లింపులు మిస్ అయ్యాయి';
+
+  @override
+  String get moreThan15UnpaidDaysCurrentMonth =>
+      'ఈ నెలలో 15కు పైగా చెల్లించని రోజులు ఉన్నాయి';
+
+  @override
+  String get expectedEndDateReachedWithPendingAmount =>
+      'బాకీతో అంచనా ముగింపు తేదీకి చేరింది';
+
+  @override
   String get date => 'తేదీ';
 
   @override
@@ -196,6 +256,19 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get markAsPaid => 'చెల్లించినట్లు గుర్తించండి';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
+  String get paymentRecordedUndoIfMistaken =>
+      'Payment recorded - tap undo if mistaken';
+
+  @override
+  String get paymentUndoneSuccessfully => 'Payment undone successfully';
+
+  @override
+  String get paymentUndoFailed => 'Failed to undo payment';
 
   @override
   String get areYouSure => 'మీరు ఖచ్చితంగా అనుకుంటున్నారా?';
@@ -279,4 +352,31 @@ class AppLocalizationsTe extends AppLocalizations {
 
   @override
   String get addMembersToStart => 'సేకరణ ప్రారంభించడానికి సభ్యులను జోడించండి.';
+
+  @override
+  String get previous => 'మునుపటి';
+
+  @override
+  String get next => 'తరువాత';
+
+  @override
+  String get sun => 'ఆది';
+
+  @override
+  String get mon => 'సోమ';
+
+  @override
+  String get tue => 'మంగళ';
+
+  @override
+  String get wed => 'బుధ';
+
+  @override
+  String get thu => 'గురువ';
+
+  @override
+  String get fri => 'శుక్ర';
+
+  @override
+  String get sat => 'శని';
 }
